@@ -1,0 +1,11 @@
+Package: com.w3rn1ght.markethub
+Name: Маркеты
+Version: 1.0.0
+Architecture: iphoneos-arm
+Description: Ozon, Wildberries и Яндекс Маркет в одном приложении для jailbroken iOS 12: каталог, поиск, избранное, заказы, аккаунт и штрихкоды карт лояльности.
+Homepage: https://github.com/w3rn1ght/markethub-ios12
+Maintainer: w3rn1ght
+Author: w3rn1ght
+Section: Applications
+Depends: firmware (>= 12.0)
+Icon: file:///Applications/MarketHub.app/Icon-60@2x.png

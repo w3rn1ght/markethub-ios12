@@ -123,7 +123,7 @@
 - (void)configureWithOrder:(MHOrder *)order store:(MHStore *)store {
     self.titleLabel.text = order.title.length > 0 ? order.title : @"Заказ";
     self.statusLabel.text = order.statusText.length > 0 ? order.statusText : @"Статус на сайте";
-    self.statusLabel.textColor = self.statusColorForText:order.statusText;
+    self.statusLabel.textColor = [self statusColorForText:order.statusText];
 
     NSMutableArray<NSString *> *meta = [NSMutableArray array];
     if (order.dateText.length > 0) {

@@ -9,8 +9,16 @@ UIColor *MHColorSecondary(void);
 UIColor *MHColorSeparator(void);
 UIColor *MHColorAccent(void);
 UIColor *MHColorDanger(void);
+UIColor *MHColorCard(void);
+UIColor *MHColorChip(void);
+UIColor *MHColorGreen(void);
+UIColor *MHColorOrange(void);
 
 UIFont *MHFont(CGFloat size, UIFontWeight weight);
+
+/// Мобильный Safari UA: сайты охотнее отдают мобильную версию и не показывают
+/// «обновите браузер», если видят обычный WKWebView-агент.
+NSString *MHMobileSafariUserAgent(void);
 
 /// "123456789012" -> "1234 5678 9012" (группы по 4 цифры). Нецифровые номера
 /// возвращаются как есть.
@@ -21,6 +29,15 @@ NSString *MHFormatCardNumber(NSString *number);
 UIImage *MHBadgeIcon(NSString *text, CGFloat size);
 UIImage *MHCardIcon(CGFloat size);
 UIImage *MHSlidersIcon(CGFloat size);
+UIImage *MHHomeIcon(CGFloat size);
+UIImage *MHGridIcon(CGFloat size);
+UIImage *MHHeartIcon(CGFloat size);
+UIImage *MHBoxIcon(CGFloat size);
+UIImage *MHUserIcon(CGFloat size);
+UIImage *MHStarIcon(CGFloat size);
+UIImage *MHShareIcon(CGFloat size);
+UIImage *MHChevronIcon(CGFloat size);
+UIImage *MHSearchIcon(CGFloat size);
 
 /// «Пилюля» для строки быстрых переходов.
 UIButton *MHPillButton(NSString *title, UIColor *tint, id target, SEL action);

@@ -21,6 +21,7 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, readonly) NSString *favoritesURLString;
 @property (nonatomic, copy, readonly) NSString *ordersURLString;
 @property (nonatomic, copy, readonly) NSString *profileURLString;
+@property (nonatomic, copy, readonly) NSString *cartURLString;
 /// Шаблон поиска, в котором {query} заменяется на запрос пользователя.
 @property (nonatomic, copy, readonly) NSString *searchURLTemplate;
 

@@ -1,10 +1,12 @@
 #import "MHTabBarController.h"
 
-#import "MHCardsViewController.h"
-#import "MHSettingsViewController.h"
-#import "MHStoreCatalog.h"
+#import "MHAccountViewController.h"
+#import "MHCategoryViewController.h"
+#import "MHFavoritesViewController.h"
+#import "MHHomeViewController.h"
+#import "MHMoreViewController.h"
+#import "MHOrdersViewController.h"
 #import "MHTheme.h"
-#import "MHWebViewController.h"
 
 @implementation MHTabBarController
 
@@ -15,32 +17,38 @@
     self.tabBar.tintColor = MHColorAccent();
     self.tabBar.unselectedItemTintColor = MHColorSecondary();
 
-    NSMutableArray<UIViewController *> *controllers = [NSMutableArray array];
+    UIViewController *home = [self navigationWithController:[[MHHomeViewController alloc] init]
+                                                      title:@"Главная"
+                                                      image:MHHomeIcon(26.0)
+                                                        tag:0];
+    UIViewController *catalog = [self navigationWithController:[[MHCategoryViewController alloc] init]
+                                                         title:@"Каталог"
+                                                         image:MHGridIcon(26.0)
+                                                           tag:1];
+    UIViewController *favorites = [self navigationWithController:[[MHFavoritesViewController alloc] init]
+                                                           title:@"Избранное"
+                                                           image:MHHeartIcon(26.0)
+                                                             tag:2];
+    UIViewController *orders = [self navigationWithController:[[MHOrdersViewController alloc] init]
+                                                        title:@"Заказы"
+                                                        image:MHBoxIcon(26.0)
+                                                          tag:3];
+    UIViewController *more = [self navigationWithController:[[MHMoreViewController alloc] init]
+                                                      title:@"Ещё"
+                                                      image:MHSlidersIcon(26.0)
+                                                        tag:4];
 
-    for (MHStore *store in [MHStoreCatalog allStores]) {
-        MHWebViewController *web = [[MHWebViewController alloc] initWithStore:store];
-        UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:web];
-        navigation.tabBarItem = [[UITabBarItem alloc] initWithTitle:store.shortName
-                                                             image:MHBadgeIcon(store.badgeLetter, 26.0)
-                                                               tag:(NSInteger)controllers.count];
-        [controllers addObject:navigation];
-    }
+    self.viewControllers = @[ home, catalog, favorites, orders, more ];
+}
 
-    MHCardsViewController *cards = [[MHCardsViewController alloc] initWithStoreIdentifier:nil];
-    UINavigationController *cardsNavigation = [[UINavigationController alloc] initWithRootViewController:cards];
-    cardsNavigation.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Карты"
-                                                               image:MHCardIcon(26.0)
-                                                                 tag:(NSInteger)controllers.count];
-    [controllers addObject:cardsNavigation];
-
-    MHSettingsViewController *settings = [[MHSettingsViewController alloc] init];
-    UINavigationController *settingsNavigation = [[UINavigationController alloc] initWithRootViewController:settings];
-    settingsNavigation.tabBarItem = [[UITabBarItem alloc] initWithTitle:@"Ещё"
-                                                                  image:MHSlidersIcon(26.0)
-                                                                    tag:(NSInteger)controllers.count];
-    [controllers addObject:settingsNavigation];
-
-    self.viewControllers = controllers;
+- (UIViewController *)navigationWithController:(UIViewController *)controller
+                                         title:(NSString *)title
+                                         image:(UIImage *)image
+                                           tag:(NSInteger)tag {
+    UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:controller];
+    navigation.navigationBar.prefersLargeTitles = NO;
+    navigation.tabBarItem = [[UITabBarItem alloc] initWithTitle:title image:image tag:tag];
+    return navigation;
 }
 
 @end

@@ -7,18 +7,6 @@
 
 #import <WebKit/WebKit.h>
 
-/// Мобильный Safari UA: некоторые сайты показывают «обновите браузер», если видят
-/// голый WKWebView-агент. Версия берётся из системы, чтобы не врать про iOS.
-static NSString *MHMobileSafariUserAgent(void) {
-    NSString *systemVersion = [[UIDevice currentDevice] systemVersion];
-    NSString *underscored = [systemVersion stringByReplacingOccurrencesOfString:@"." withString:@"_"];
-    NSString *major = [[systemVersion componentsSeparatedByString:@"."] firstObject] ?: @"12";
-    return [NSString stringWithFormat:
-            @"Mozilla/5.0 (iPhone; CPU iPhone OS %@ like Mac OS X) "
-            @"AppleWebKit/605.1.15 (KHTML, like Gecko) Version/%@ Mobile/15E148 Safari/604.1",
-            underscored, major];
-}
-
 static UIButton *MHChromeButton(NSString *title, id target, SEL action);
 
 @interface MHWebViewController () <WKNavigationDelegate, WKUIDelegate>
@@ -32,6 +20,7 @@ static UIButton *MHChromeButton(NSString *title, id target, SEL action);
 @property (nonatomic, strong) UIButton *backButton;
 @property (nonatomic, strong) UIButton *forwardButton;
 @property (nonatomic, strong) UIRefreshControl *refreshControl;
+@property (nonatomic, copy) NSString *initialURLString;
 @property (nonatomic, assign) BOOL observingWebView;
 
 @end
@@ -72,7 +61,7 @@ static UIButton *MHChromeButton(NSString *title, id target, SEL action);
                                         target:self
                                         action:@selector(showMenu)];
 
-    [self openURLString:self.store.homeURLString];
+    [self openURLString:self.initialURLString.length > 0 ? self.initialURLString : self.store.homeURLString];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -283,6 +272,17 @@ static UIButton *MHChromeButton(NSString *title, id target, SEL action) {
 - (void)reloadContent {
     if (self.isViewLoaded) {
         [self.webView reload];
+    }
+}
+
+- (void)loadURLString:(NSString *)urlString {
+    if (urlString.length == 0) {
+        return;
+    }
+    if (self.isViewLoaded) {
+        [self openURLString:urlString];
+    } else {
+        self.initialURLString = urlString;
     }
 }
 

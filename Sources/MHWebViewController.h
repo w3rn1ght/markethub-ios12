@@ -18,6 +18,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// Перезагружает страницу, если она уже была открыта. Нужен после очистки кук.
 - (void)reloadContent;
 
+/// Открывает конкретную страницу магазина вместо главной. Можно вызывать до
+/// загрузки экрана: адрес запомнится и откроется в viewDidLoad.
+- (void)loadURLString:(NSString *)urlString;
+
 @end
 
 NS_ASSUME_NONNULL_END

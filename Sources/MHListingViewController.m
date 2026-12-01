@@ -21,7 +21,7 @@ static double MHListingPriceValue(NSString *text) {
     for (NSUInteger index = 0; index < text.length; index++) {
         unichar character = [text characterAtIndex:index];
         if ((character >= '0' && character <= '9') || character == '.' || character == ',') {
-            [cleaned appendFormat:@"%C", character == ',' ? '.' : character];
+            [cleaned appendFormat:@"%C", (unichar)(character == ',' ? '.' : character)];
         }
     }
     return cleaned.length > 0 ? cleaned.doubleValue : -1.0;

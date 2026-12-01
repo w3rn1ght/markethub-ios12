@@ -1,4 +1,4 @@
-#import "MHStoreViewController.h"
+#import "MHHomeViewController.h"
 
 #import "MHCategoryCell.h"
 #import "MHCategoryViewController.h"

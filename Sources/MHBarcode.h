@@ -15,9 +15,9 @@ MHBarcodeFormat MHBarcodeFormatFromIdentifier(NSString *identifier);
 
 /// Рисует код через CoreImage. Возвращает nil, если номер не подходит под формат
 /// (например, для EAN-13 нужны 12 или 13 цифр с верной контрольной суммой).
-nullable UIImage *MHBarcodeImage(NSString *payload, MHBarcodeFormat format);
+_Nullable UIImage *MHBarcodeImage(NSString *payload, MHBarcodeFormat format);
 
 /// Текст ошибки для выбранного формата или nil, если номер корректен.
-nullable NSString *MHBarcodeValidationError(NSString *number, MHBarcodeFormat format);
+_Nullable NSString *MHBarcodeValidationError(NSString *number, MHBarcodeFormat format);
 
 NS_ASSUME_NONNULL_END

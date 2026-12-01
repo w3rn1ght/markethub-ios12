@@ -48,7 +48,7 @@ static id MHParseJSONText(NSString *text) {
     if ([json hasPrefix:@"\uFEFF"]) {
         json = [json substringFromIndex:1];
     }
-    for (NSString *prefix in @[ @"for(;;);", ")]}',", "while(1);" ]) {
+    for (NSString *prefix in @[ @"for(;;);", @")]}',", @"while(1);" ]) {
         if ([json hasPrefix:prefix]) {
             json = [json substringFromIndex:prefix.length];
             break;

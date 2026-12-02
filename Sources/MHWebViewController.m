@@ -82,7 +82,7 @@ static UIButton *MHChromeButton(NSString *title, id target, SEL action);
     WKWebView *webView = [[WKWebView alloc] initWithFrame:CGRectZero configuration:configuration];
     webView.translatesAutoresizingMaskIntoConstraints = NO;
     webView.navigationDelegate = self;
-    webView.uiDelegate = self;
+    webView.UIDelegate = self;
     webView.allowsBackForwardNavigationGestures = YES;
     webView.scrollView.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     webView.scrollView.keyboardDismissMode = UIScrollViewKeyboardDismissModeInteractive;

@@ -163,7 +163,7 @@ static id MHParseJSONText(NSString *text) {
         WKWebView *webView = [[WKWebView alloc] initWithFrame:CGRectMake(-8, -8, 4, 4)
                                                 configuration:configuration];
         webView.navigationDelegate = self;
-        webView.uiDelegate = self;
+        webView.UIDelegate = self;
         webView.customUserAgent = _userAgent;
         webView.allowsBackForwardNavigationGestures = NO;
         webView.userInteractionEnabled = NO;
@@ -178,7 +178,7 @@ static id MHParseJSONText(NSString *text) {
 
 - (void)dealloc {
     _webView.navigationDelegate = nil;
-    _webView.uiDelegate = nil;
+    _webView.UIDelegate = nil;
     [_webView stopLoading];
 }
 

@@ -69,7 +69,7 @@ jobs:
           ls -lh packages/
           file packages/*.deb
           dpkg-deb --info packages/*.deb
-          dpkg-deb --contents packages/*.deb | head -n 20
+          dpkg-deb --contents packages/*.deb
           sha256sum packages/*.deb
 
       - name: Upload artifact

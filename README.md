@@ -67,12 +67,10 @@ UIKit-экраны  ←  MHStoreAdapter  ←  невидимый WKWebView с в
 
 ## Установка
 
-### Готовый `.deb` из GitHub Actions
+### Готовый `.deb` из GitHub Release
 
-1. Откройте вкладку **Actions** репозитория
-   [w3rn1ght/markethub-ios12](https://github.com/w3rn1ght/markethub-ios12).
-2. Возьмите последний успешный запуск **Build MarketHub**.
-3. Скачайте артефакт **markethub-deb** — внутри `com.w3rn1ght.markethub_<версия>_iphoneos-arm.deb`.
+Скачайте файл `com.w3rn1ght.markethub_1.1.0_iphoneos-arm.deb` со страницы
+[Releases · v1.1.0](https://github.com/w3rn1ght/markethub-ios12/releases/tag/v1.1.0).
 
 Установка на устройство:
 
@@ -83,18 +81,26 @@ ssh root@<ip> 'dpkg -i /var/root/com.w3rn1ght.markethub_*.deb && uicache -p /App
 
 Нужен jailbreak с работающим `dpkg` (unc0ver, checkra1n, Odyssey и т. п.) и iOS 12.0+.
 
+### Артефакт из GitHub Actions
+
+1. Откройте вкладку **Actions** репозитория
+   [w3rn1ght/markethub-ios12](https://github.com/w3rn1ght/markethub-ios12).
+2. Возьмите последний успешный запуск **Build MarketHub**.
+3. Скачайте артефакт **markethub-deb** — внутри `com.w3rn1ght.markethub_<версия>_iphoneos-arm.deb`.
+
 Пуш тега `v*` дополнительно создаёт GitHub Release с тем же `.deb`.
 
 ### Сборка локально
 
-Нужен [Theos](https://theos.dev), iOS 12.4 SDK и macOS/Linux:
+Нужен [Theos](https://theos.dev), iOS 12.4 SDK и macOS или Linux:
 
 ```sh
 make package FINALPACKAGE=1
 ```
 
 Готовый пакет появится в `packages/`. Либо `./package.sh` — то же самое, но с `chmod`
-для maintainer-скриптов.
+для maintainer-скриптов. CI собирает проект на `ubuntu-24.04` с официальным Linux-тулчейном
+Theos, поэтому macOS для сборки не обязателен.
 
 ## Структура
 

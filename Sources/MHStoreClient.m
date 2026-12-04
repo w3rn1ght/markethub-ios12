@@ -136,9 +136,32 @@ static id MHParseJSONText(NSString *text) {
 @property (nonatomic, strong) NSMutableArray<void (^)(void)> *operationQueue;
 @property (nonatomic, assign) BOOL operationRunning;
 
++ (WKContentRuleList *)sharedImageBlockList;
+
 @end
 
+static WKContentRuleList *MHSharedImageBlockList = nil;
+
 @implementation MHStoreClient
+
++ (void)prepareImageBlocking {
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSString *json = @"[{\"trigger\":{\"url-filter\":\"^https?://\",\"resource-type\":[\"image\"]},"
+                          "\"action\":{\"type\":\"block\"}}]";
+        [[WKContentRuleListStore defaultStore] compileContentRuleListForIdentifier:@"MHBlockImages"
+                                                         encodedContentRuleList:json
+                                                               completionHandler:^(WKContentRuleList *ruleList, NSError *error) {
+            if (ruleList) {
+                MHSharedImageBlockList = ruleList;
+            }
+        }];
+    });
+}
+
++ (WKContentRuleList *)sharedImageBlockList {
+    return MHSharedImageBlockList;
+}
 
 - (instancetype)initWithStore:(MHStore *)store {
     self = [super init];
@@ -159,6 +182,13 @@ static id MHParseJSONText(NSString *text) {
         proxy.target = self;
         _messageProxy = proxy;
         [configuration.userContentController addScriptMessageHandler:proxy name:@"mhBridge"];
+
+        // Картинки в скрытом браузере не нужны: их грузит нативный загрузчик.
+        // Блокировка экономит память и не даёт старым устройствам падать.
+        WKContentRuleList *imageBlockList = [MHStoreClient sharedImageBlockList];
+        if (imageBlockList) {
+            [configuration.userContentController addContentRuleList:imageBlockList];
+        }
 
         WKWebView *webView = [[WKWebView alloc] initWithFrame:CGRectMake(-8, -8, 4, 4)
                                                 configuration:configuration];

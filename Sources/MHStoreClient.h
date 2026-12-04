@@ -19,6 +19,9 @@ typedef void (^MHStringCompletion)(NSString * _Nullable result, NSError * _Nulla
 
 - (instancetype)initWithStore:(MHStore *)store;
 
+/// Заранее компилирует правило блокировки картинок в скрытом браузере.
++ (void)prepareImageBlocking;
+
 /// Загружает главную магазина, чтобы у fetch() был правильный origin.
 - (void)prepareWithCompletion:(void (^)(BOOL ok))completion;
 

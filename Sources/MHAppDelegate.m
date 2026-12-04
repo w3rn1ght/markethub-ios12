@@ -1,6 +1,7 @@
 #import "MHAppDelegate.h"
 
 #import "MHCardsStore.h"
+#import "MHStoreClient.h"
 #import "MHTabBarController.h"
 #import "MHTheme.h"
 
@@ -30,6 +31,7 @@ static void MHUncaughtExceptionHandler(NSException *exception) {
 - (BOOL)application:(UIApplication *)application
     didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
     NSSetUncaughtExceptionHandler(&MHUncaughtExceptionHandler);
+    [MHStoreClient prepareImageBlocking];
     // Прогреваем хранилище карт: при первом запуске создаётся каталог и пустой список.
     [MHCardsStore sharedStore];
     [self configureAppearance];

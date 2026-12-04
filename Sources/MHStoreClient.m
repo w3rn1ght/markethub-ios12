@@ -224,8 +224,10 @@ static id MHParseJSONText(NSString *text) {
         }
     }
     if (window) {
-        self.webView.frame = CGRectMake(-8, -8, 4, 4);
-        [window addSubview:self.webView];
+        // Полноразмерный, но прозрачный и некликабельный web view: так сайт
+        // считает, что открыт в обычном браузере, и не сворачивает рендеринг.
+        self.webView.frame = window.bounds;
+        [window insertSubview:self.webView atIndex:0];
     }
 }
 

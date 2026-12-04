@@ -44,7 +44,11 @@
         return;
     }
     [self.storeSwitcher selectStore:[MHStoreSession sharedSession].activeStore animated:YES];
-    [self storeDidChange];
+    @try {
+        [self storeDidChange];
+    } @catch (NSException *exception) {
+        NSLog(@"[MarketHub] storeDidChange failed for %@: %@", NSStringFromClass([self class]), exception.reason);
+    }
 }
 
 - (void)storeDidChange {

@@ -28,6 +28,7 @@
 
 @property (nonatomic, strong) UIView *errorCard;
 @property (nonatomic, strong) UILabel *errorLabel;
+@property (nonatomic, strong) UIButton *errorWebButton;
 @property (nonatomic, strong) MHLoadingView *loadingView;
 
 @property (nonatomic, strong) NSArray<MHProduct *> *homeProducts;
@@ -280,8 +281,13 @@
     UIButton *retry = MHPillButton(@"Повторить", MHColorAccent(), self, @selector(reloadHome));
     retry.translatesAutoresizingMaskIntoConstraints = NO;
 
+    UIButton *openSite = MHPillButton(@"Открыть сайт", MHColorSecondary(), self, @selector(openStoreSite));
+    openSite.translatesAutoresizingMaskIntoConstraints = NO;
+    self.errorWebButton = openSite;
+
     [errorCard addSubview:errorLabel];
     [errorCard addSubview:retry];
+    [errorCard addSubview:openSite];
     [NSLayoutConstraint activateConstraints:@[
         [errorLabel.leadingAnchor constraintEqualToAnchor:errorCard.leadingAnchor constant:14.0],
         [errorLabel.topAnchor constraintEqualToAnchor:errorCard.topAnchor constant:13.0],
@@ -290,6 +296,10 @@
         [retry.leadingAnchor constraintEqualToAnchor:errorCard.leadingAnchor constant:14.0],
         [retry.topAnchor constraintEqualToAnchor:errorLabel.bottomAnchor constant:9.0],
         [retry.bottomAnchor constraintEqualToAnchor:errorCard.bottomAnchor constant:-12.0],
+
+        [openSite.leadingAnchor constraintEqualToAnchor:retry.trailingAnchor constant:8.0],
+        [openSite.centerYAnchor constraintEqualToAnchor:retry.centerYAnchor],
+        [openSite.trailingAnchor constraintLessThanOrEqualToAnchor:errorCard.trailingAnchor constant:-14.0],
     ]];
     [self.contentStack addArrangedSubview:errorCard];
 
@@ -415,6 +425,10 @@
 
 - (void)startSearch {
     [self openListingWithQuery:nil title:@"Поиск"];
+}
+
+- (void)openStoreSite {
+    [self presentStoreWeb:self.store.homeURLString title:self.store.name];
 }
 
 - (void)openAccount {

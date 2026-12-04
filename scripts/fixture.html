@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Фикстура магазина</title>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    "itemListElement": [
+      {"@type": "ListItem", "url": "https://www.example.com/product/111111111/", "item": {"@type": "Product", "name": "Наушники Sony WH-1000XM5", "sku": "111111111", "brand": {"name": "Sony"}, "image": ["https://basket-01.wbbasket.ru/vol1/part11/111111111/images/c516x688/1.jpg"], "offers": {"@type": "Offer", "price": "29990", "priceCurrency": "RUB"}, "aggregateRating": {"@type": "AggregateRating", "ratingValue": "4.8", "reviewCount": "1234"}}},
+      {"@type": "ListItem", "url": "https://www.example.com/product/222222222/", "item": {"@type": "Product", "name": "Смартфон iPhone 15 128 ГБ", "sku": "222222222", "offers": {"price": "89990"}, "image": ["https://cdn1.ozone.ru/s3/multimedia-1/a.jpg"]}}
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@type": "Product",
+    "name": "Наушники Sony WH-1000XM5 беспроводные",
+    "sku": "111111111",
+    "brand": {"@type": "Brand", "name": "Sony"},
+    "description": "Полноразмерные беспроводные наушники с активным шумоподавлением, до 30 часов работы и быстрой зарядкой. Отличный выбор для поездок и работы.",
+    "image": [
+      "https://basket-01.wbbasket.ru/vol1/part11/111111111/images/c516x688/1.jpg",
+      "https://basket-01.wbbasket.ru/vol1/part11/111111111/images/c516x688/2.jpg",
+      "https://basket-01.wbbasket.ru/vol1/part11/111111111/images/c516x688/3.jpg"
+    ],
+    "offers": {"@type": "Offer", "price": "29990", "priceCurrency": "RUB", "highPrice": "34990"},
+    "aggregateRating": {"@type": "AggregateRating", "ratingValue": "4.8", "reviewCount": "1234"},
+    "additionalProperty": [
+      {"@type": "PropertyValue", "name": "Тип", "value": "Накладные"},
+      {"@type": "PropertyValue", "name": "Подключение", "value": "Bluetooth 5.2"}
+    ],
+    "review": [
+      {"@type": "Review", "author": {"@type": "Person", "name": "Алексей"}, "reviewRating": {"ratingValue": "5"}, "reviewBody": "Звук отличный, шумодав работает идеально, батарея держит два дня.", "datePublished": "2026-01-10"},
+      {"@type": "Review", "author": {"@type": "Person", "name": "Мария"}, "reviewRating": {"ratingValue": "4"}, "reviewBody": "Удобные, но кейс мог бы быть компактнее.", "datePublished": "2026-02-02"}
+    ]
+  }
+  </script>
+</head>
+<body>
+  <h1>Наушники Sony WH-1000XM5 беспроводные</h1>
+  <div class="price-block"><span class="price" itemprop="price">29 990 ₽</span><span class="old-price">34 990 ₽</span></div>
+  <div class="rating-block"><span itemprop="ratingValue">4.8</span><span class="reviews-count">1234 отзыва</span></div>
+
+  <div class="gallery">
+    <img src="https://basket-01.wbbasket.ru/vol1/part11/111111111/images/c516x688/1.jpg" width="800">
+    <img src="https://basket-01.wbbasket.ru/vol1/part11/111111111/images/c516x688/2.jpg" width="800">
+    <img src="https://cdn1.ozone.ru/s3/multimedia-1/logo.png">
+  </div>
+
+  <div class="product-description">Полноразмерные беспроводные наушники с активным шумоподавлением, до 30 часов работы и быстрой зарядкой. Отличный выбор для поездок и работы.</div>
+
+  <table class="characteristics">
+    <tr><td>Вес</td><td>250 г</td></tr>
+    <tr><td>Время работы</td><td>30 ч</td></tr>
+  </table>
+
+  <div itemprop="review">
+    <span itemprop="author">Иван</span>
+    <span itemprop="ratingValue">5</span>
+    <span itemprop="reviewBody">Лучшие наушники за свои деньги, рекомендую к покупке без сомнений.</span>
+    <span itemprop="datePublished">2026-03-01</span>
+  </div>
+
+  <div id="catalog">
+    <a href="/product/111111111/"><span class="name">Наушники Sony WH-1000XM5</span><img src="https://basket-01.wbbasket.ru/vol1/part11/111111111/images/c516x688/1.jpg"><span class="price">29 990 ₽</span><span class="rating">4.8</span></a>
+    <a href="/catalog/333333333/detail.aspx"><span class="name">Кроссовки Nike Air</span><img src="https://basket-04.wbbasket.ru/vol3/part33/333333333/images/c516x688/1.jpg"><span class="price">7 490 ₽</span></a>
+  </div>
+
+  <script>
+    window.__RESULT__ = null;
+    Promise.all([
+      fetch('/Resources/products.js').then(function (r) { return r.text(); }),
+      fetch('/Resources/details.js').then(function (r) { return r.text(); })
+    ]).then(function (files) {
+      var products = eval(files[0]);
+      var details = eval(files[1]);
+      window.__RESULT__ = { products: JSON.parse(products), details: JSON.parse(details) };
+      document.title = 'DONE';
+    }).catch(function (error) {
+      window.__RESULT__ = { error: String(error) };
+      document.title = 'ERROR';
+    });
+  </script>
+</body>
+</html>

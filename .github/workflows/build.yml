@@ -64,6 +64,7 @@ jobs:
           node --check Resources/details.js
           node --check Resources/orders.js
           node --check Resources/profile.js
+          node scripts/test-extractors.js
 
       - name: Build package
         run: |

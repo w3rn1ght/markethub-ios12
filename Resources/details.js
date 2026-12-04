@@ -65,6 +65,11 @@
     return match ? match[1].replace(',', '.') : '';
   }
 
+  function starRating(value) {
+    var match = String(value || '').match(/(\d(?:[.,]\d)?)/);
+    return match ? match[1].replace(',', '.') : '';
+  }
+
   function feedbackText(value) {
     var match = String(value || '').match(/(\d[\d\s\u00a0]*)\s*(?:отзыв\w*|оцен\w*)/i);
     if (match) return match[0].replace(/\s+/g, ' ').trim();
@@ -255,13 +260,24 @@
 
   var galleryImages = document.querySelectorAll(
     "[class*='gallery'] img,[class*='Gallery'] img,[class*='carousel'] img," +
-    "[class*='slider'] img,[class*='photo'] img,[data-testid*='gallery'] img," +
-    "img[src*='ozonstatic'],img[src*='wbbasket'],img[src*='mds.yandex.net']");
+    "[class*='slider'] img,[class*='photo'] img,[data-testid*='gallery'] img");
   for (var galleryIndex = 0; galleryIndex < galleryImages.length; galleryIndex++) {
     var galleryImage = galleryImages[galleryIndex];
     var width = galleryImage.naturalWidth || Number(galleryImage.getAttribute('width')) || 0;
     if (width > 0 && width < 120) continue;
     addImage(imageOf(galleryImage));
+  }
+  if (images.length < 2) {
+    // Если галерея не размечена классами, берём крупные фото с CDN магазина,
+    // но не раньше, чем закончатся явные изображения галереи.
+    var cdnImages = document.querySelectorAll(
+      "img[src*='ozonstatic'],img[src*='wbbasket'],img[src*='mds.yandex.net']");
+    for (var cdnIndex = 0; cdnIndex < cdnImages.length && images.length < 12; cdnIndex++) {
+      var cdnImage = cdnImages[cdnIndex];
+      var cdnWidth = cdnImage.naturalWidth || Number(cdnImage.getAttribute('width')) || 0;
+      if (cdnWidth > 0 && cdnWidth < 150) continue;
+      addImage(imageOf(cdnImage));
+    }
   }
   if (images.length === 0) {
     var allImages = document.querySelectorAll('img');
@@ -367,7 +383,7 @@
     if (reviews.length >= 8) return;
     reviews.push({
       author: String(author || '').replace(/\s+/g, ' ').trim().slice(0, 80),
-      rating: ratingValue(rating),
+      rating: starRating(rating),
       text: text.slice(0, 1200),
       date: String(date || '').replace(/\s+/g, ' ').trim().slice(0, 40)
     });

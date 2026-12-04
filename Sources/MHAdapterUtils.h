@@ -35,5 +35,8 @@ NSArray<MHCategory *> *MHCategoriesForStore(MHStore *store);
 NSString *MHWBImageURLString(NSInteger identifier);
 NSString *MHWBProductURLString(NSInteger identifier);
 NSError *MHAdapterError(NSString *message);
+/// Если страница магазина оказалась капчей/антибот-заглушкой, возвращает
+/// понятное пользователю объяснение. Иначе nil.
+NSString * _Nullable MHChallengeMessageForPage(NSString * _Nullable htmlOrText);
 
 NS_ASSUME_NONNULL_END

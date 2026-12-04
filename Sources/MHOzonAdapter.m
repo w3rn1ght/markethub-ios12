@@ -91,7 +91,9 @@ static void MHMergeProduct(MHProduct *target, MHProduct *source) {
             completion(@[], error);
             return;
         }
-        completion(MHProductsFromDOMJSON(result, self.store), nil);
+        NSArray<MHProduct *> *products = MHProductsFromDOMJSON(result, self.store);
+        NSString *challenge = products.count > 0 ? nil : MHChallengeMessageForPage(result);
+        completion(products, challenge ? MHAdapterError(challenge) : nil);
     }];
 }
 

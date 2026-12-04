@@ -15,6 +15,11 @@
             completion(products, nil);
             return;
         }
+        NSString *challenge = MHChallengeMessageForPage(result);
+        if (challenge) {
+            completion(@[], MHAdapterError(challenge));
+            return;
+        }
         [self searchProductsWithQuery:@"хиты продаж" completion:completion];
     }];
 }
@@ -37,7 +42,13 @@
             completion(nil, error);
             return;
         }
-        completion(MHProductsFromDOMJSON(result, self.store), nil);
+        NSArray<MHProduct *> *products = MHProductsFromDOMJSON(result, self.store);
+        if (products.count > 0) {
+            completion(products, nil);
+            return;
+        }
+        NSString *challenge = MHChallengeMessageForPage(result);
+        completion(@[], challenge ? MHAdapterError(challenge) : nil);
     }];
 }
 

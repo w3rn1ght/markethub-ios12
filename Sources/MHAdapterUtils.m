@@ -1081,6 +1081,34 @@ NSString *MHWBProductURLString(NSInteger identifier) {
     return [NSString stringWithFormat:@"https://www.wildberries.ru/catalog/%ld/detail.aspx", (long)identifier];
 }
 
+NSString * _Nullable MHChallengeMessageForPage(NSString * _Nullable htmlOrText) {
+    if (![htmlOrText isKindOfClass:[NSString class]] || htmlOrText.length == 0) {
+        return nil;
+    }
+    NSString *lowercase = htmlOrText.lowercaseString;
+    if (lowercase.length > 60000) {
+        lowercase = [lowercase substringToIndex:60000];
+    }
+
+    if ([lowercase containsString:@"smartcaptcha"] ||
+        [lowercase containsString:@"showcaptcha"] ||
+        [lowercase containsString:@"captcha"] ||
+        [lowercase containsString:@"я не робот"] ||
+        [lowercase containsString:@"подтвердите, что запросы"] ||
+        [lowercase containsString:@"похожи на автоматические"]) {
+        return @"Магазин просит подтвердить, что вы не робот. Откройте сайт и решите капчу — дальше данные подтянутся.";
+    }
+    if ([lowercase containsString:@"подозрительная активность"]) {
+        return @"Магазин временно блокирует автоматические запросы. Подождите минуту и обновите — или откройте сайт.";
+    }
+    if ([lowercase containsString:@"похоже, нет соединения"] ||
+        [lowercase containsString:@"выключите vpn"] ||
+        [lowercase containsString:@"не удалось установить соединение"]) {
+        return @"Магазин недоступен с этого соединения (часто из-за VPN). Откройте сайт или смените сеть.";
+    }
+    return nil;
+}
+
 NSString *MHWBImageURLString(NSInteger identifier) {
     if (identifier <= 0) {
         return @"";

@@ -76,9 +76,21 @@
     var title = String(product.title || '').replace(/\s+/g, ' ').trim();
     if (title.length < 3) return;
     product.title = title.length > 200 ? title.slice(0, 200) : title;
-    var key = product.url || (product.id ? 'id:' + product.id : title.toLowerCase());
-    if (!key || seen[key]) return;
-    seen[key] = 1;
+    var key = product.id ? 'id:' + product.id : (product.url || title.toLowerCase());
+    if (!key) return;
+    var existing = seen[key];
+    if (existing) {
+      // Дополняем товар полями из другого представления (JSON-LD + DOM).
+      if (!existing.image && product.image) existing.image = product.image;
+      if ((!existing.images || existing.images.length === 0) && product.images) existing.images = product.images;
+      if (!existing.priceText && product.priceText) existing.priceText = product.priceText;
+      if (!existing.oldPriceText && product.oldPriceText) existing.oldPriceText = product.oldPriceText;
+      if (!existing.rating && product.rating) existing.rating = product.rating;
+      if (!existing.feedbacks && product.feedbacks) existing.feedbacks = product.feedbacks;
+      if (!existing.url && product.url) existing.url = product.url;
+      return;
+    }
+    seen[key] = product;
     out.push(product);
   }
 
@@ -287,16 +299,30 @@
 
   function productFromCard(card, link, href) {
     var title = '';
-    if (link) title = firstString(link.getAttribute('aria-label'), link.getAttribute('title'), textOf(link));
-    if (!title) {
-      var heading = card.querySelector("[class*='name'],[class*='title'],[class*='Name'],[class*='Title'],h3,h4,a");
-      title = firstString(heading && heading.getAttribute('aria-label'), textOf(heading));
+    var titleNode = card.querySelector("[class*='name'],[class*='Name'],[class*='title'],[class*='Title'],h3,h4");
+    if (!titleNode && link) {
+      titleNode = link.querySelector("[class*='name'],[class*='title'],span");
     }
-    if (!title && card.querySelector('img')) title = firstString(card.querySelector('img').getAttribute('alt'));
+    if (titleNode) {
+      title = firstString(titleNode.getAttribute && titleNode.getAttribute('aria-label'), textOf(titleNode));
+    }
+    if (!title && link) {
+      title = firstString(link.getAttribute('aria-label'), link.getAttribute('title'));
+    }
+    if (!title && card.querySelector('img')) {
+      title = firstString(card.querySelector('img').getAttribute('alt'));
+    }
+    if (!title && link) {
+      title = textOf(link);
+    }
+    // Убираем прилипшие к названию цену и рейтинг.
+    title = String(title || '').replace(/\d[\d\s\u00a0]{2,}\s*(?:₽|руб).*$/, '').trim();
     if (!title || title.length < 3) return null;
 
     var full = textOf(card);
-    var prices = priceStrings(full);
+    var priceNode = card.querySelector("[class*='price'],[class*='Price'],[itemprop='price'],[data-testid*='price']");
+    var prices = priceNode ? priceStrings(textOf(priceNode)) : [];
+    if (prices.length === 0) prices = priceStrings(full);
     var image = imageOf(card.querySelector('img'));
 
     var ratingElement = card.querySelector("[class*='rating'],[class*='Rating'],[class*='stars'],[class*='Stars'],[data-testid*='rating']");

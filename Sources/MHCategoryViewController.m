@@ -205,8 +205,11 @@
 - (CGSize)collectionView:(UICollectionView *)collectionView
                     layout:(UICollectionViewLayout *)collectionViewLayout
     sizeForItemAtIndexPath:(NSIndexPath *)indexPath {
-    CGFloat available = collectionView.bounds.size.width - 24.0 - 20.0;
-    CGFloat width = floor(available / 3.0);
+    CGFloat side = collectionView.bounds.size.width;
+    NSInteger columns = (NSInteger)floor(side / 120.0);
+    columns = MAX(3, MIN(6, columns));
+    CGFloat spacing = 24.0 + 10.0 * (columns - 1);
+    CGFloat width = floor((side - spacing) / columns);
     return CGSizeMake(width, width + 34.0);
 }
 

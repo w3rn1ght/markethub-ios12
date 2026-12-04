@@ -71,11 +71,24 @@
     return '';
   }
 
+  function isJunkTitle(title) {
+    var t = String(title || '').replace(/\s+/g, ' ').trim();
+    if (t.length < 5) return true;
+    if (/navBar|advBanner|shell\.|rtb\.|css-|widgetState/i.test(t)) return true;
+    // Внутренние имена компонентов: точки/дефисы без пробелов, начинается со строчной.
+    if (t.indexOf('.') >= 0 && t.indexOf(' ') < 0) return true;
+    if (/^[a-z][A-Za-z0-9_./-]*$/.test(t)) return true;
+    if (/^(цена на сайте|цена|товар|купить|подробнее|в корзину|избранное|войти)$/i.test(t)) return true;
+    return false;
+  }
+
   function add(product) {
     if (!product) return;
     var title = String(product.title || '').replace(/\s+/g, ' ').trim();
-    if (title.length < 3) return;
+    if (isJunkTitle(title)) return;
     product.title = title.length > 200 ? title.slice(0, 200) : title;
+    // Без цены карточка бесполезна и часто оказывается служебным узлом страницы.
+    if (!product.priceText || !/\d/.test(product.priceText)) return;
     var key = product.id ? 'id:' + product.id : (product.url || title.toLowerCase());
     if (!key) return;
     var existing = seen[key];

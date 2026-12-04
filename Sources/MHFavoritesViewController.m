@@ -4,6 +4,7 @@
 #import "MHProductCell.h"
 #import "MHStateViews.h"
 #import "MHStoreAdapter.h"
+#import "MHStoreSession.h"
 #import "MHTheme.h"
 
 typedef NS_ENUM(NSInteger, MHFavoritesMode) {
@@ -174,10 +175,14 @@ typedef NS_ENUM(NSInteger, MHFavoritesMode) {
     [self hideState];
 
     __weak typeof(self) weakSelf = self;
+    NSString *storeIdentifier = self.store.identifier;
     [[self adapter] loadFavoritesWithCompletion:^(NSArray<MHProduct *> *products, NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             __strong typeof(weakSelf) strongSelf = weakSelf;
             if (!strongSelf) {
+                return;
+            }
+            if (![[MHStoreSession sharedSession].activeStore.identifier isEqualToString:storeIdentifier]) {
                 return;
             }
             strongSelf.loading = NO;
@@ -306,10 +311,13 @@ typedef NS_ENUM(NSInteger, MHFavoritesMode) {
 - (CGSize)collectionView:(UICollectionView *)collectionView
                     layout:(UICollectionViewLayout *)collectionViewLayout
     sizeForItemAtIndexPath:(NSIndexPath *)indexPath {
-    CGFloat available = collectionView.bounds.size.width - 24.0 - 10.0;
-    CGFloat width = floor(available / 2.0);
+    CGFloat side = collectionView.bounds.size.width;
+    NSInteger columns = (NSInteger)floor(side / 190.0);
+    columns = MAX(2, MIN(4, columns));
+    CGFloat spacing = 24.0 + 10.0 * (columns - 1);
+    CGFloat width = floor((side - spacing) / columns);
     if (width < 120.0) {
-        width = MAX(collectionView.bounds.size.width - 24.0, 120.0);
+        width = MAX(side - 24.0, 120.0);
     }
     return CGSizeMake(width, width + 96.0);
 }

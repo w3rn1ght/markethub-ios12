@@ -539,12 +539,54 @@ static MHProduct *MHNormalizedProduct(NSDictionary *dictionary, MHStore *store) 
     return [MHProduct productWithDictionary:normalized storeIdentifier:store.identifier];
 }
 
+static BOOL MHProductPriceHasDigits(NSString *priceText) {
+    for (NSUInteger index = 0; index < priceText.length; index++) {
+        unichar character = [priceText characterAtIndex:index];
+        if (character >= '0' && character <= '9') {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+/// Отсекает служебные узлы страниц (shell.navBar, rtb.advBanner и т. п.),
+/// которые иногда выглядят как «товар» без цены.
+static BOOL MHIsPlausibleProduct(MHProduct *product) {
+    if (!product) {
+        return NO;
+    }
+    NSString *title = product.title ?: @"";
+    if (title.length < 5) {
+        return NO;
+    }
+    if (product.priceText.length == 0 || [product.priceText isEqualToString:@"Цена на сайте"]) {
+        return NO;
+    }
+    if (!MHProductPriceHasDigits(product.priceText)) {
+        return NO;
+    }
+    NSString *lowercase = title.lowercaseString;
+    for (NSString *junk in @[ @"navbar", @"advbanner", @"shell.", @"rtb.", @"css-", @"widgetstate" ]) {
+        if ([lowercase containsString:junk]) {
+            return NO;
+        }
+    }
+    if ([title containsString:@"."] && ![title containsString:@" "]) {
+        return NO;
+    }
+    unichar first = [title characterAtIndex:0];
+    if (first >= 'a' && first <= 'z' && [title rangeOfString:@" "].location == NSNotFound) {
+        return NO;
+    }
+    return YES;
+}
+
 static NSArray<MHProduct *> *MHProductsFromRawDictionaries(NSArray<NSDictionary *> *dictionaries, MHStore *store) {
     NSMutableArray<MHProduct *> *products = [NSMutableArray array];
     NSMutableSet<NSString *> *seen = [NSMutableSet set];
     for (NSDictionary *dictionary in dictionaries) {
         MHProduct *product = MHNormalizedProduct(dictionary, store);
-        if (product.title.length == 0) {
+        if (!MHIsPlausibleProduct(product)) {
             continue;
         }
         NSString *key = product.uniqueKey;
@@ -665,6 +707,9 @@ NSArray<MHProduct *> *MHProductsFromWBJSON(id json, MHStore *store) {
         }
 
         MHProduct *product = MHNormalizedProduct(dictionary, store);
+        if (!MHIsPlausibleProduct(product)) {
+            continue;
+        }
         if ([seen containsObject:product.uniqueKey]) {
             continue;
         }
@@ -699,7 +744,7 @@ NSArray<MHProduct *> *MHProductsFromDOMJSON(NSString *jsonString, MHStore *store
             continue;
         }
         MHProduct *product = MHNormalizedProduct(item, store);
-        if (product.title.length == 0 || product.title.length < 2) {
+        if (!MHIsPlausibleProduct(product)) {
             continue;
         }
         if ([seen containsObject:product.uniqueKey]) {

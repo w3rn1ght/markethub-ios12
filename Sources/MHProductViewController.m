@@ -116,6 +116,7 @@
 
 @property (nonatomic, strong) UICollectionView *galleryCollectionView;
 @property (nonatomic, strong) UICollectionViewFlowLayout *galleryLayout;
+@property (nonatomic, strong) NSLayoutConstraint *galleryHeightConstraint;
 @property (nonatomic, strong) UIPageControl *pageControl;
 @property (nonatomic, assign) CGFloat galleryWidth;
 
@@ -187,9 +188,18 @@
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     CGFloat width = self.view.bounds.size.width;
-    if (width > 0 && fabs(width - self.galleryWidth) > 0.5) {
+    if (width <= 0) {
+        return;
+    }
+    // В портрете — квадрат по ширине, в ландшафте — не выше 60 % экрана.
+    CGFloat minSide = 170.0;
+    CGFloat maxSide = MAX(minSide, self.view.bounds.size.height * 0.6);
+    CGFloat side = MIN(width, maxSide);
+    if (side < minSide) side = MIN(width, minSide);
+    if (fabs(width - self.galleryWidth) > 0.5 || fabs(side - self.galleryLayout.itemSize.height) > 0.5) {
         self.galleryWidth = width;
-        self.galleryLayout.itemSize = CGSizeMake(width, width);
+        self.galleryLayout.itemSize = CGSizeMake(width, side);
+        self.galleryHeightConstraint.constant = side;
         [self.galleryLayout invalidateLayout];
     }
 }
@@ -255,7 +265,9 @@
     self.galleryCollectionView = collection;
     [self.contentStack addArrangedSubview:collection];
 
-    [collection.heightAnchor constraintEqualToAnchor:collection.widthAnchor].active = YES;
+    CGFloat initialSide = self.view.bounds.size.width > 0 ? self.view.bounds.size.width : 300.0;
+    self.galleryHeightConstraint = [collection.heightAnchor constraintEqualToConstant:initialSide];
+    self.galleryHeightConstraint.active = YES;
 
     UIPageControl *page = [[UIPageControl alloc] initWithFrame:CGRectZero];
     page.translatesAutoresizingMaskIntoConstraints = NO;

@@ -59,10 +59,14 @@
     if (button.tag < 0 || button.tag >= (NSInteger)self.stores.count) {
         return;
     }
-    MHStore *store = self.stores[button.tag];
-    [self selectStore:store animated:YES];
-    if (self.onStoreChanged) {
-        self.onStoreChanged(store);
+    @try {
+        MHStore *store = self.stores[button.tag];
+        [self selectStore:store animated:YES];
+        if (self.onStoreChanged) {
+            self.onStoreChanged(store);
+        }
+    } @catch (NSException *exception) {
+        NSLog(@"[MarketHub] store switch failed: %@", exception.reason);
     }
 }
 

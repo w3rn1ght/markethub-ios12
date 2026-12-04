@@ -1,5 +1,6 @@
 #import "MHStoreViewController.h"
 
+#import "MHLoginViewController.h"
 #import "MHProductViewController.h"
 #import "MHStoreSession.h"
 #import "MHTheme.h"
@@ -94,8 +95,10 @@
 }
 
 - (void)presentAuth {
-    NSString *urlString = self.store.loginURLString.length > 0 ? self.store.loginURLString : self.store.profileURLString;
-    [self presentStoreWeb:urlString title:[NSString stringWithFormat:@"Вход в %@", self.store.name]];
+    MHLoginViewController *login = [[MHLoginViewController alloc] initWithStore:self.store];
+    UINavigationController *navigation = [[UINavigationController alloc] initWithRootViewController:login];
+    navigation.modalPresentationStyle = UIModalPresentationFullScreen;
+    [self presentViewController:navigation animated:YES completion:nil];
 }
 
 - (void)showMessage:(NSString *)message title:(NSString *)title {

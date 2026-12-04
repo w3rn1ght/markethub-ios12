@@ -180,6 +180,7 @@ static id MHParseJSONText(NSString *text) {
     _webView.navigationDelegate = nil;
     _webView.UIDelegate = nil;
     [_webView stopLoading];
+    [_webView removeFromSuperview];
 }
 
 #pragma mark - Очередь

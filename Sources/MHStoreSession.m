@@ -42,8 +42,15 @@ static NSString * const MHRecentProductsKey = @"MHRecentProducts";
     }
     id<MHStoreAdapter> adapter = self.adapters[store.identifier];
     if (!adapter) {
-        adapter = [MHStoreAdapter adapterForStore:store];
-        self.adapters[store.identifier] = adapter;
+        @try {
+            adapter = [MHStoreAdapter adapterForStore:store];
+        } @catch (NSException *exception) {
+            NSLog(@"[MarketHub] adapter for %@ failed: %@", store.identifier, exception.reason);
+            adapter = nil;
+        }
+        if (adapter) {
+            self.adapters[store.identifier] = adapter;
+        }
     }
     return adapter;
 }
@@ -55,6 +62,15 @@ static NSString * const MHRecentProductsKey = @"MHRecentProducts";
     self.activeStore = store;
     [[NSUserDefaults standardUserDefaults] setObject:store.identifier forKey:MHActiveStoreKey];
     [[NSUserDefaults standardUserDefaults] synchronize];
+
+    // Держим только адаптер активного магазина: невидимые WKWebView тяжёлые,
+    // и на iOS 12 три загруженных сайта легко переполняют память.
+    NSArray<NSString *> *inactiveKeys = self.adapters.allKeys;
+    for (NSString *key in inactiveKeys) {
+        if (![key isEqualToString:store.identifier]) {
+            [self.adapters removeObjectForKey:key];
+        }
+    }
 
     // Уведомляем экраны на следующем цикле runloop: смена магазина приходит
     // из обработчика кнопки, и перезагрузка коллекций прямо в этот момент

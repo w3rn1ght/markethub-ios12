@@ -341,10 +341,14 @@
     [self.spinner startAnimating];
 
     __weak typeof(self) weakSelf = self;
+    NSString *storeIdentifier = self.store.identifier;
     [[self adapter] loadProfileWithCompletion:^(MHProfile *profile, NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             __strong typeof(weakSelf) strongSelf = weakSelf;
             if (!strongSelf) {
+                return;
+            }
+            if (![[MHStoreSession sharedSession].activeStore.identifier isEqualToString:storeIdentifier]) {
                 return;
             }
             strongSelf.loading = NO;
@@ -415,8 +419,7 @@
     }
     MHStore *store = stores[button.tag];
     [[MHStoreSession sharedSession] setActiveStore:store];
-    NSString *urlString = store.loginURLString.length > 0 ? store.loginURLString : store.profileURLString;
-    [self presentStoreWeb:urlString title:[NSString stringWithFormat:@"Вход в %@", store.name]];
+    [self presentAuth];
 }
 
 - (void)openCards {

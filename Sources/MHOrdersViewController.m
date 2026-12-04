@@ -3,6 +3,7 @@
 #import "MHImageLoader.h"
 #import "MHStateViews.h"
 #import "MHStoreAdapter.h"
+#import "MHStoreSession.h"
 #import "MHTheme.h"
 
 @interface MHOrderCell : UITableViewCell
@@ -278,10 +279,14 @@
     [self hideState];
 
     __weak typeof(self) weakSelf = self;
+    NSString *storeIdentifier = self.store.identifier;
     [[self adapter] loadOrdersWithCompletion:^(NSArray<MHOrder *> *orders, NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             __strong typeof(weakSelf) strongSelf = weakSelf;
             if (!strongSelf) {
+                return;
+            }
+            if (![[MHStoreSession sharedSession].activeStore.identifier isEqualToString:storeIdentifier]) {
                 return;
             }
             strongSelf.loading = NO;

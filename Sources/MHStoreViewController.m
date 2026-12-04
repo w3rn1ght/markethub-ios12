@@ -40,6 +40,9 @@
 }
 
 - (void)activeStoreChanged {
+    if (!self.isViewLoaded) {
+        return;
+    }
     [self.storeSwitcher selectStore:[MHStoreSession sharedSession].activeStore animated:YES];
     [self storeDidChange];
 }
@@ -87,7 +90,8 @@
 }
 
 - (void)presentAuth {
-    [self presentStoreWeb:self.store.profileURLString title:[NSString stringWithFormat:@"Вход в %@", self.store.name]];
+    NSString *urlString = self.store.loginURLString.length > 0 ? self.store.loginURLString : self.store.profileURLString;
+    [self presentStoreWeb:urlString title:[NSString stringWithFormat:@"Вход в %@", self.store.name]];
 }
 
 - (void)showMessage:(NSString *)message title:(NSString *)title {

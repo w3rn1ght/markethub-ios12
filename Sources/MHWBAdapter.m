@@ -19,14 +19,39 @@ static NSString *MHWBSearchURL(NSString *version, NSString *query) {
 
 static NSString *MHWBDetailURL(NSString *identifier) {
     return [NSString stringWithFormat:
-            @"https://card.wb.ru/cards/v1/detail?appType=1&curr=rub&dest=-1257786&spp=30&nm=%@",
+            @"https://card.wb.ru/cards/v2/detail?appType=1&curr=rub&dest=-1257786&spp=30&nm=%@",
             identifier];
+}
+
+static void MHWBMergeProduct(MHProduct *target, MHProduct *source) {
+    if (!target || !source) {
+        return;
+    }
+    if (target.title.length == 0) target.title = source.title;
+    if (target.brand.length == 0) target.brand = source.brand;
+    if (target.priceText.length == 0) target.priceText = source.priceText;
+    if (target.oldPriceText.length == 0) target.oldPriceText = source.oldPriceText;
+    if (target.imageURLString.length == 0) target.imageURLString = source.imageURLString;
+    if (target.productURLString.length == 0) target.productURLString = source.productURLString;
+    if (target.ratingText.length == 0) target.ratingText = source.ratingText;
+    if (target.feedbackText.length == 0) target.feedbackText = source.feedbackText;
+    if (target.badgeText.length == 0) target.badgeText = source.badgeText;
+    if (target.detailsText.length == 0) target.detailsText = source.detailsText;
+    if (target.imageURLStrings.count == 0) target.imageURLStrings = source.imageURLStrings;
+    if (target.characteristics.count == 0) target.characteristics = source.characteristics;
+    if (target.reviews.count == 0) target.reviews = source.reviews;
 }
 
 @implementation MHWBAdapter
 
 - (void)loadHomeProductsWithCompletion:(MHProductsCompletion)completion {
-    [self searchProductsWithQuery:@"хиты продаж" completion:completion];
+    [self searchProductsWithQuery:@"хиты продаж" completion:^(NSArray<MHProduct *> *products, NSError *error) {
+        if (products.count > 0) {
+            completion(products, nil);
+            return;
+        }
+        [self loadPageProductsFromURLString:@"https://www.wildberries.ru/" completion:completion];
+    }];
 }
 
 - (void)searchProductsWithQuery:(NSString *)query completion:(MHProductsCompletion)completion {
@@ -35,8 +60,7 @@ static NSString *MHWBDetailURL(NSString *identifier) {
         completion(@[], MHAdapterError(@"Введите запрос"));
         return;
     }
-    NSArray<NSString *> *versions = @[ @"v13", @"v9", @"v5", @"v4" ];
-    [self tryVersions:versions index:0 query:trimmed completion:completion];
+    [self tryVersions:@[ @"v13", @"v9" ] index:0 query:trimmed completion:completion];
 }
 
 - (void)tryVersions:(NSArray<NSString *> *)versions
@@ -49,7 +73,7 @@ static NSString *MHWBDetailURL(NSString *identifier) {
     }
 
     NSString *url = MHWBSearchURL(versions[index], query);
-    [self.client fetchJSONFromURLString:url completion:^(id result, NSError *error) {
+    [self.client loadJSONFromURLString:url completion:^(id result, NSError *error) {
         NSArray<MHProduct *> *products = result ? MHProductsFromWBJSON(result, self.store) : @[];
         if (products.count > 0) {
             completion(products, nil);
@@ -65,11 +89,15 @@ static NSString *MHWBDetailURL(NSString *identifier) {
         completion(@[], MHAdapterError(@"Не удалось построить поисковый запрос"));
         return;
     }
-    [self.client loadPageURLString:url.absoluteString
+    [self loadPageProductsFromURLString:url.absoluteString completion:completion];
+}
+
+- (void)loadPageProductsFromURLString:(NSString *)urlString completion:(MHProductsCompletion)completion {
+    [self.client loadPageURLString:urlString
                    extractorScript:MHJSProductListExtractor()
                         completion:^(NSString *result, NSError *error) {
         if (error) {
-            completion(nil, error);
+            completion(@[], error);
             return;
         }
         completion(MHProductsFromDOMJSON(result, self.store), nil);
@@ -86,7 +114,7 @@ static NSString *MHWBDetailURL(NSString *identifier) {
         return;
     }
 
-    [self.client fetchJSONFromURLString:MHWBDetailURL(product.identifier) completion:^(id result, NSError *error) {
+    [self.client loadJSONFromURLString:MHWBDetailURL(product.identifier) completion:^(id result, NSError *error) {
         NSArray<MHProduct *> *products = result ? MHProductsFromWBJSON(result, self.store) : @[];
         MHProduct *detailed = products.firstObject;
         if (detailed) {
@@ -95,14 +123,23 @@ static NSString *MHWBDetailURL(NSString *identifier) {
             if (detailed.title.length == 0) detailed.title = product.title;
             if (detailed.imageURLString.length == 0) detailed.imageURLString = product.imageURLString;
             if (detailed.productURLString.length == 0) detailed.productURLString = MHWBProductURLString(product.identifier.integerValue);
+        }
+
+        BOOL needsPage = (detailed == nil) ||
+                         detailed.detailsText.length < 20 ||
+                         detailed.characteristics.count == 0 ||
+                         detailed.imageURLStrings.count <= 1;
+        if (!needsPage) {
             completion(detailed, nil);
             return;
         }
-        [self loadProductPageForProduct:product completion:completion];
+        [self loadProductPageForProduct:product base:detailed completion:completion];
     }];
 }
 
-- (void)loadProductPageForProduct:(MHProduct *)product completion:(MHProductCompletion)completion {
+- (void)loadProductPageForProduct:(MHProduct *)product
+                             base:(MHProduct *)base
+                       completion:(MHProductCompletion)completion {
     NSString *urlString = product.productURLString;
     if (urlString.length == 0) {
         urlString = MHWBProductURLString(product.identifier.integerValue);
@@ -111,13 +148,14 @@ static NSString *MHWBDetailURL(NSString *identifier) {
                    extractorScript:MHJSProductDetailsExtractor()
                         completion:^(NSString *result, NSError *error) {
         if (error) {
-            completion(product, nil);
+            completion(base ?: product, nil);
             return;
         }
         id object = MHJSONObjectFromText(result);
         NSDictionary *payload = [object isKindOfClass:[NSDictionary class]] ? (NSDictionary *)object : nil;
         NSDictionary *raw = payload[@"product"];
         MHProduct *detailed = raw ? MHProductFromDictionary(raw, self.store) : nil;
+
         id jsonld = payload[@"jsonld"];
         if ([jsonld isKindOfClass:[NSDictionary class]]) {
             MHProduct *fromJSONLD = MHProductFromJSONLD((NSDictionary *)jsonld, self.store);
@@ -125,16 +163,15 @@ static NSString *MHWBDetailURL(NSString *identifier) {
                 if (!detailed) {
                     detailed = fromJSONLD;
                 } else {
-                    if (detailed.detailsText.length == 0) detailed.detailsText = fromJSONLD.detailsText;
-                    if (detailed.ratingText.length == 0) detailed.ratingText = fromJSONLD.ratingText;
-                    if (detailed.feedbackText.length == 0) detailed.feedbackText = fromJSONLD.feedbackText;
-                    if (detailed.imageURLStrings.count == 0) detailed.imageURLStrings = fromJSONLD.imageURLStrings;
+                    MHWBMergeProduct(detailed, fromJSONLD);
                 }
             }
         }
+
         if (!detailed) {
-            detailed = product;
+            detailed = base ?: product;
         } else {
+            if (base) MHWBMergeProduct(detailed, base);
             detailed.identifier = product.identifier;
             detailed.storeIdentifier = product.storeIdentifier;
             if (detailed.productURLString.length == 0) detailed.productURLString = urlString;
@@ -150,11 +187,7 @@ static NSString *MHWBDetailURL(NSString *identifier) {
     [self.client loadPageURLString:@"https://www.wildberries.ru/lk/favorites"
                    extractorScript:MHJSProductListExtractor()
                         completion:^(NSString *result, NSError *error) {
-        if (error) {
-            completion(@[], MHAdapterError(@"Войдите в аккаунт Wildberries, чтобы увидеть избранное"));
-            return;
-        }
-        NSArray<MHProduct *> *products = MHProductsFromDOMJSON(result, self.store);
+        NSArray<MHProduct *> *products = error ? @[] : MHProductsFromDOMJSON(result, self.store);
         if (products.count > 0) {
             completion(products, nil);
         } else {

@@ -21,6 +21,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, readonly) NSString *favoritesURLString;
 @property (nonatomic, copy, readonly) NSString *ordersURLString;
 @property (nonatomic, copy, readonly) NSString *profileURLString;
+/// Адрес страницы входа. Открывается во встроенном браузере при нажатии «Войти».
+@property (nonatomic, copy, readonly) NSString *loginURLString;
 @property (nonatomic, copy, readonly) NSString *cartURLString;
 /// Шаблон поиска, в котором {query} заменяется на запрос пользователя.
 @property (nonatomic, copy, readonly) NSString *searchURLTemplate;

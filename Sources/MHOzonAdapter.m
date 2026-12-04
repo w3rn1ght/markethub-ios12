@@ -33,18 +33,26 @@ static void MHMergeProduct(MHProduct *target, MHProduct *source) {
     if (target.detailsText.length == 0) target.detailsText = source.detailsText;
     if (target.imageURLStrings.count == 0) target.imageURLStrings = source.imageURLStrings;
     if (target.characteristics.count == 0) target.characteristics = source.characteristics;
+    if (target.reviews.count == 0) target.reviews = source.reviews;
 }
 
 @implementation MHOzonAdapter
 
 - (void)loadHomeProductsWithCompletion:(MHProductsCompletion)completion {
-    [self.client fetchJSONFromURLString:MHOzonAPIURL(@"/") completion:^(id result, NSError *error) {
+    [self.client loadJSONFromURLString:MHOzonAPIURL(@"/") completion:^(id result, NSError *error) {
         NSArray<MHProduct *> *products = result ? MHProductsFromOzonJSON(result, self.store) : @[];
         if (products.count > 0) {
             completion(products, nil);
             return;
         }
-        [self searchProductsWithQuery:@"хиты продаж" completion:completion];
+        [self loadPageProductsFromURLString:@"https://www.ozon.ru/"
+                                  completion:^(NSArray<MHProduct *> *pageProducts, NSError *pageError) {
+            if (pageProducts.count > 0) {
+                completion(pageProducts, nil);
+                return;
+            }
+            [self searchProductsWithQuery:@"хиты продаж" completion:completion];
+        }];
     }];
 }
 
@@ -55,8 +63,8 @@ static void MHMergeProduct(MHProduct *target, MHProduct *source) {
         return;
     }
 
-    NSString *url = MHOzonAPIURL(MHOzonSearchPath(trimmed));
-    [self.client fetchJSONFromURLString:url completion:^(id result, NSError *error) {
+    [self.client loadJSONFromURLString:MHOzonAPIURL(MHOzonSearchPath(trimmed))
+                            completion:^(id result, NSError *error) {
         NSArray<MHProduct *> *products = result ? MHProductsFromOzonJSON(result, self.store) : @[];
         if (products.count > 0) {
             completion(products, nil);
@@ -72,15 +80,18 @@ static void MHMergeProduct(MHProduct *target, MHProduct *source) {
         completion(@[], MHAdapterError(@"Не удалось построить поисковый запрос"));
         return;
     }
-    [self.client loadPageURLString:url.absoluteString
+    [self loadPageProductsFromURLString:url.absoluteString completion:completion];
+}
+
+- (void)loadPageProductsFromURLString:(NSString *)urlString completion:(MHProductsCompletion)completion {
+    [self.client loadPageURLString:urlString
                    extractorScript:MHJSProductListExtractor()
                         completion:^(NSString *result, NSError *error) {
         if (error) {
-            completion(nil, error);
+            completion(@[], error);
             return;
         }
-        NSArray<MHProduct *> *products = MHProductsFromDOMJSON(result, self.store);
-        completion(products, nil);
+        completion(MHProductsFromDOMJSON(result, self.store), nil);
     }];
 }
 
@@ -95,21 +106,23 @@ static void MHMergeProduct(MHProduct *target, MHProduct *source) {
     }
 
     NSString *path = [NSString stringWithFormat:@"/product/%@/", product.identifier];
-    [self.client fetchJSONFromURLString:MHOzonAPIURL(path) completion:^(id result, NSError *error) {
+    [self.client loadJSONFromURLString:MHOzonAPIURL(path) completion:^(id result, NSError *error) {
         MHProduct *detailed = result ? MHProductFromOzonProductJSON(result, product, self.store) : nil;
         BOOL hasDetails = detailed.imageURLString.length > 0 ||
                           detailed.detailsText.length > 0 ||
                           detailed.characteristics.count > 0 ||
                           detailed.imageURLStrings.count > 1;
-        if (detailed && hasDetails) {
+        if (detailed && hasDetails && detailed.detailsText.length > 0 && detailed.characteristics.count > 0) {
             completion(detailed, nil);
             return;
         }
-        [self loadProductPageForProduct:product completion:completion];
+        [self loadProductPageForProduct:product base:detailed completion:completion];
     }];
 }
 
-- (void)loadProductPageForProduct:(MHProduct *)product completion:(MHProductCompletion)completion {
+- (void)loadProductPageForProduct:(MHProduct *)product
+                             base:(MHProduct *)base
+                       completion:(MHProductCompletion)completion {
     NSString *urlString = product.productURLString;
     if (urlString.length == 0) {
         urlString = [NSString stringWithFormat:@"https://www.ozon.ru/product/%@/", product.identifier];
@@ -119,14 +132,11 @@ static void MHMergeProduct(MHProduct *target, MHProduct *source) {
                    extractorScript:MHJSProductDetailsExtractor()
                         completion:^(NSString *result, NSError *error) {
         if (error) {
-            completion(product, nil);
+            completion(base ?: product, nil);
             return;
         }
-        NSDictionary *payload = nil;
         id object = MHJSONObjectFromText(result);
-        if ([object isKindOfClass:[NSDictionary class]]) {
-            payload = (NSDictionary *)object;
-        }
+        NSDictionary *payload = [object isKindOfClass:[NSDictionary class]] ? (NSDictionary *)object : nil;
         NSDictionary *raw = payload[@"product"];
         MHProduct *detailed = raw ? MHProductFromDictionary(raw, self.store) : nil;
 
@@ -143,11 +153,12 @@ static void MHMergeProduct(MHProduct *target, MHProduct *source) {
         }
 
         if (!detailed) {
-            detailed = product;
+            detailed = base ?: product;
         } else {
+            if (base) MHMergeProduct(detailed, base);
             detailed.identifier = product.identifier.length > 0 ? product.identifier : detailed.identifier;
             detailed.storeIdentifier = product.storeIdentifier;
-            if (detailed.productURLString.length == 0) detailed.productURLString = product.productURLString;
+            if (detailed.productURLString.length == 0) detailed.productURLString = urlString;
             if (detailed.title.length == 0) detailed.title = product.title;
             if (detailed.priceText.length == 0) detailed.priceText = product.priceText;
             if (detailed.imageURLString.length == 0) detailed.imageURLString = product.imageURLString;
@@ -157,26 +168,15 @@ static void MHMergeProduct(MHProduct *target, MHProduct *source) {
 }
 
 - (void)loadFavoritesWithCompletion:(MHProductsCompletion)completion {
-    [self.client fetchJSONFromURLString:MHOzonAPIURL(@"/my/favorites") completion:^(id result, NSError *error) {
-        NSArray<MHProduct *> *products = result ? MHProductsFromOzonJSON(result, self.store) : @[];
-        if (products.count > 0) {
-            completion(products, nil);
-            return;
+    [self.client loadPageURLString:@"https://www.ozon.ru/my/favorites"
+                   extractorScript:MHJSProductListExtractor()
+                        completion:^(NSString *pageResult, NSError *pageError) {
+        NSArray<MHProduct *> *fromPage = pageError ? @[] : MHProductsFromDOMJSON(pageResult, self.store);
+        if (fromPage.count > 0) {
+            completion(fromPage, nil);
+        } else {
+            completion(@[], MHAdapterError(@"Войдите в аккаунт Ozon, чтобы увидеть избранное"));
         }
-        [self.client loadPageURLString:@"https://www.ozon.ru/my/favorites"
-                       extractorScript:MHJSProductListExtractor()
-                            completion:^(NSString *pageResult, NSError *pageError) {
-            if (pageError) {
-                completion(@[], MHAdapterError(@"Войдите в аккаунт Ozon, чтобы увидеть избранное"));
-                return;
-            }
-            NSArray<MHProduct *> *fromPage = MHProductsFromDOMJSON(pageResult, self.store);
-            if (fromPage.count > 0) {
-                completion(fromPage, nil);
-            } else {
-                completion(@[], MHAdapterError(@"Войдите в аккаунт Ozon, чтобы увидеть избранное"));
-            }
-        }];
     }];
 }
 

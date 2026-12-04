@@ -40,15 +40,25 @@ typedef NS_ENUM(NSInteger, MHSettingsSection) {
     return MHSettingsSectionCount;
 }
 
-- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+- (NSInteger)numberOfRowsInSection:(NSInteger)section {
     switch (section) {
         case MHSettingsSectionCards:
         case MHSettingsSectionData:
             return 1;
         case MHSettingsSectionAbout:
         default:
-            return 2;
+            return [self lastCrashLog] ? 3 : 2;
     }
+}
+
+- (nullable NSString *)lastCrashLog {
+    NSArray<NSString *> *paths = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
+                                                                     NSUserDomainMask, YES);
+    NSString *base = paths.firstObject ?: NSTemporaryDirectory();
+    NSString *path = [[base stringByAppendingPathComponent:@"MarketHub"]
+                      stringByAppendingPathComponent:@"last-crash.log"];
+    NSString *text = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];
+    return text.length > 0 ? text : nil;
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForHeaderInSection:(NSInteger)section {
@@ -107,9 +117,18 @@ typedef NS_ENUM(NSInteger, MHSettingsSection) {
         cell = [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"MHAboutCell"];
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     }
-    cell.textLabel.text = indexPath.row == 0 ? @"Справка" : @"О приложении";
+    if (indexPath.row == 0) {
+        cell.textLabel.text = @"Справка";
+    } else if (indexPath.row == 1) {
+        cell.textLabel.text = @"О приложении";
+    } else {
+        cell.textLabel.text = @"Последняя ошибка";
+        cell.textLabel.textColor = MHColorDanger();
+    }
     cell.textLabel.font = MHFont(16.0, UIFontWeightRegular);
-    cell.textLabel.textColor = MHColorText();
+    if (indexPath.row < 2) {
+        cell.textLabel.textColor = MHColorText();
+    }
     return cell;
 }
 
@@ -131,8 +150,10 @@ typedef NS_ENUM(NSInteger, MHSettingsSection) {
         default:
             if (indexPath.row == 0) {
                 [self pushTextControllerWithTitle:@"Справка" text:[self helpText]];
-            } else {
+            } else if (indexPath.row == 1) {
                 [self pushTextControllerWithTitle:@"О приложении" text:[self aboutText]];
+            } else {
+                [self pushTextControllerWithTitle:@"Последняя ошибка" text:[self lastCrashLog] ?: @"Ошибок не найдено."];
             }
             break;
     }

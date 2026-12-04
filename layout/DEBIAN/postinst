@@ -1,12 +1,10 @@
 #!/bin/sh
+# Post-install: only register the app icon. Не делаем respring/sbreload —
+# из-за него установка через dpkg прерывалась и требовала `dpkg --configure -a`.
 set +e
 
 if command -v uicache >/dev/null 2>&1; then
     uicache -p /Applications/MarketHub.app >/dev/null 2>&1
-fi
-
-if command -v sbreload >/dev/null 2>&1; then
-    sbreload >/dev/null 2>&1
 fi
 
 exit 0

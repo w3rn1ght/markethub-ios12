@@ -1,8 +1,14 @@
 #import "MHAccountViewController.h"
 
+#import "MHCardsViewController.h"
 #import "MHImageLoader.h"
+#import "MHListingViewController.h"
+#import "MHMoreViewController.h"
+#import "MHSettingsViewController.h"
 #import "MHStoreAdapter.h"
+#import "MHStoreCatalog.h"
 #import "MHStoreClient.h"
+#import "MHStoreSession.h"
 #import "MHTheme.h"
 
 @interface MHAccountViewController ()
@@ -193,6 +199,9 @@
 }
 
 - (void)setupRows {
+    [self.contentStack addArrangedSubview:[self sectionLabel:@"ВХОД В АККАУНТЫ"]];
+    [self.contentStack addArrangedSubview:[self accountsGroup]];
+
     UILabel *siteSection = [self sectionLabel:@"РАЗДЕЛЫ САЙТА"];
     [self.contentStack addArrangedSubview:siteSection];
 
@@ -203,6 +212,16 @@
         [self rowButton:@"Открыть сайт магазина" action:@selector(openStoreSite)],
     ]]];
 
+    UILabel *appSection = [self sectionLabel:@"ПРИЛОЖЕНИЕ"];
+    [self.contentStack addArrangedSubview:appSection];
+
+    [self.contentStack addArrangedSubview:[self rowsGroupWithButtons:@[
+        [self rowButton:@"Мои карты лояльности" action:@selector(openCards)],
+        [self rowButton:@"История просмотров" action:@selector(openHistory)],
+        [self rowButton:@"Настройки" action:@selector(openSettings)],
+        [self rowButton:@"Справка и о приложении" action:@selector(openMore)],
+    ]]];
+
     UILabel *dataSection = [self sectionLabel:@"ДАННЫЕ"];
     [self.contentStack addArrangedSubview:dataSection];
 
@@ -211,11 +230,27 @@
     ]]];
 
     UILabel *note = [[UILabel alloc] initWithFrame:CGRectZero];
-    note.text = @"Вход выполняется на настоящем сайте магазина. Приложение не хранит пароль: оно использует только сессию Safari/WebKit, как обычный браузер.";
+    note.text = @"Вход выполняется на настоящем сайте магазина. Приложение не хранит пароль: оно использует только сессию Safari/WebKit. Войдите отдельно в каждый магазин.";
     note.font = MHFont(11.0, UIFontWeightRegular);
     note.textColor = MHColorSecondary();
     note.numberOfLines = 0;
     [self.contentStack addArrangedSubview:note];
+}
+
+/// Ряд кнопок «магазин → войти». У каждого магазина своя сессия, поэтому
+/// входов ровно столько же, сколько магазинов.
+- (UIView *)accountsGroup {
+    NSArray<MHStore *> *stores = [MHStoreCatalog allStores];
+    NSMutableArray<UIButton *> *buttons = [NSMutableArray array];
+    for (NSInteger index = 0; index < (NSInteger)stores.count; index++) {
+        MHStore *store = stores[index];
+        UIButton *button = [self rowButton:[NSString stringWithFormat:@"Войти в %@", store.name]
+                                    action:@selector(storeLoginTapped:)];
+        button.tag = index;
+        [button setTitleColor:store.tintColor forState:UIControlStateNormal];
+        [buttons addObject:button];
+    }
+    return [self rowsGroupWithButtons:buttons];
 }
 
 - (UILabel *)sectionLabel:(NSString *)text {
@@ -372,6 +407,39 @@
 }
 
 #pragma mark - Действия
+
+- (void)storeLoginTapped:(UIButton *)button {
+    NSArray<MHStore *> *stores = [MHStoreCatalog allStores];
+    if (button.tag < 0 || button.tag >= (NSInteger)stores.count) {
+        return;
+    }
+    MHStore *store = stores[button.tag];
+    [[MHStoreSession sharedSession] setActiveStore:store];
+    NSString *urlString = store.loginURLString.length > 0 ? store.loginURLString : store.profileURLString;
+    [self presentStoreWeb:urlString title:[NSString stringWithFormat:@"Вход в %@", store.name]];
+}
+
+- (void)openCards {
+    MHCardsViewController *cards = [[MHCardsViewController alloc] initWithStoreIdentifier:nil];
+    [self.navigationController pushViewController:cards animated:YES];
+}
+
+- (void)openHistory {
+    NSArray<MHProduct *> *recent = [[MHStoreSession sharedSession] recentProducts];
+    MHListingViewController *listing =
+        [[MHListingViewController alloc] initWithProducts:recent title:@"История просмотров"];
+    [self.navigationController pushViewController:listing animated:YES];
+}
+
+- (void)openSettings {
+    MHSettingsViewController *settings = [[MHSettingsViewController alloc] init];
+    [self.navigationController pushViewController:settings animated:YES];
+}
+
+- (void)openMore {
+    MHMoreViewController *more = [[MHMoreViewController alloc] init];
+    [self.navigationController pushViewController:more animated:YES];
+}
 
 - (void)authTapped {
     [self presentAuth];

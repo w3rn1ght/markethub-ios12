@@ -1,5 +1,6 @@
 #import "MHHomeViewController.h"
 
+#import "MHAccountViewController.h"
 #import "MHCategoryCell.h"
 #import "MHCategoryViewController.h"
 #import "MHListingViewController.h"
@@ -18,6 +19,7 @@
 @property (nonatomic, strong) CAGradientLayer *heroGradient;
 @property (nonatomic, strong) UILabel *heroStoreLabel;
 @property (nonatomic, strong) UIButton *heroSearchButton;
+@property (nonatomic, strong) UIButton *heroLoginButton;
 
 @property (nonatomic, strong) UICollectionView *categoriesCollection;
 @property (nonatomic, strong) NSArray<MHCategory *> *categories;
@@ -159,11 +161,23 @@
     [search addTarget:self action:@selector(startSearch) forControlEvents:UIControlEventTouchUpInside];
     self.heroSearchButton = search;
 
+    UIButton *login = [UIButton buttonWithType:UIButtonTypeCustom];
+    login.translatesAutoresizingMaskIntoConstraints = NO;
+    login.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.22];
+    login.layer.cornerRadius = 17.0;
+    login.titleLabel.font = MHFont(13.0, UIFontWeightSemibold);
+    login.contentEdgeInsets = UIEdgeInsetsMake(0, 13, 0, 13);
+    [login setTitle:@"Войти" forState:UIControlStateNormal];
+    [login setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
+    [login addTarget:self action:@selector(openAccount) forControlEvents:UIControlEventTouchUpInside];
+    self.heroLoginButton = login;
+
     [hero addSubview:kicker];
     [hero addSubview:title];
     [hero addSubview:subtitle];
     [hero addSubview:storeLabel];
     [hero addSubview:search];
+    [hero addSubview:login];
 
     [NSLayoutConstraint activateConstraints:@[
         [hero.heightAnchor constraintEqualToConstant:158.0],
@@ -184,6 +198,11 @@
         [search.leadingAnchor constraintEqualToAnchor:hero.leadingAnchor constant:18.0],
         [search.bottomAnchor constraintEqualToAnchor:hero.bottomAnchor constant:-16.0],
         [search.heightAnchor constraintEqualToConstant:34.0],
+
+        [login.leadingAnchor constraintEqualToAnchor:search.trailingAnchor constant:8.0],
+        [login.trailingAnchor constraintLessThanOrEqualToAnchor:hero.trailingAnchor constant:-18.0],
+        [login.centerYAnchor constraintEqualToAnchor:search.centerYAnchor],
+        [login.heightAnchor constraintEqualToConstant:34.0],
     ]];
 
     [self.contentStack addArrangedSubview:hero];
@@ -396,6 +415,15 @@
 
 - (void)startSearch {
     [self openListingWithQuery:nil title:@"Поиск"];
+}
+
+- (void)openAccount {
+    if (self.tabBarController) {
+        self.tabBarController.selectedIndex = 4;
+        return;
+    }
+    MHAccountViewController *account = [[MHAccountViewController alloc] init];
+    [self.navigationController pushViewController:account animated:YES];
 }
 
 - (void)openListingWithQuery:(NSString *)query title:(NSString *)title {

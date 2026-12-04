@@ -55,8 +55,14 @@ static NSString * const MHRecentProductsKey = @"MHRecentProducts";
     self.activeStore = store;
     [[NSUserDefaults standardUserDefaults] setObject:store.identifier forKey:MHActiveStoreKey];
     [[NSUserDefaults standardUserDefaults] synchronize];
-    [[NSNotificationCenter defaultCenter] postNotificationName:MHActiveStoreDidChangeNotification
-                                                        object:self];
+
+    // Уведомляем экраны на следующем цикле runloop: смена магазина приходит
+    // из обработчика кнопки, и перезагрузка коллекций прямо в этот момент
+    // может пересечься с анимацией/лейаутом.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [[NSNotificationCenter defaultCenter] postNotificationName:MHActiveStoreDidChangeNotification
+                                                            object:self];
+    });
 }
 
 - (NSArray<MHProduct *> *)recentProducts {

@@ -531,6 +531,11 @@ static MHProduct *MHNormalizedProduct(NSDictionary *dictionary, MHStore *store) 
         normalized[@"images"] = images;
     }
 
+    id reviews = MHFirstValue(dictionary, @[ @"reviews", @"reviewList", @"opinions" ]);
+    if ([reviews isKindOfClass:[NSArray class]] && [(NSArray *)reviews count] > 0) {
+        normalized[@"reviews"] = reviews;
+    }
+
     return [MHProduct productWithDictionary:normalized storeIdentifier:store.identifier];
 }
 
@@ -768,6 +773,11 @@ MHProduct *MHProductFromJSONLD(NSDictionary *jsonld, MHStore *store) {
         dictionary[@"feedbacks"] = MHFeedbackText(((NSDictionary *)rating)[@"reviewCount"] ?: ((NSDictionary *)rating)[@"ratingCount"]);
     }
     dictionary[@"description"] = jsonld[@"description"];
+
+    id reviewValue = jsonld[@"review"];
+    if (reviewValue) {
+        dictionary[@"reviews"] = [reviewValue isKindOfClass:[NSArray class]] ? reviewValue : @[ reviewValue ];
+    }
 
     MHProduct *product = MHNormalizedProduct(dictionary, store);
     if (product.title.length == 0) {

@@ -28,6 +28,13 @@ typedef void (^MHStringCompletion)(NSString * _Nullable result, NSError * _Nulla
 /// GET и текст ответа (HTML, JSON-строка, что угодно).
 - (void)fetchTextFromURLString:(NSString *)urlString completion:(MHStringCompletion)completion;
 
+/// Открывает URL как обычную страницу (без fetch и CORS) и возвращает текст
+/// документа. Подходит для JSON-эндпоинтов: WebKit покажет ответ, а мы прочитаем его.
+- (void)loadTextFromURLString:(NSString *)urlString completion:(MHStringCompletion)completion;
+
+/// Открывает URL и разбирает ответ как JSON (для JSON-эндпоинтов магазинов).
+- (void)loadJSONFromURLString:(NSString *)urlString completion:(MHJSONCompletion)completion;
+
 /// Переходит на страницу и выполняет на ней JS-экстрактор. Экстрактор должен
 /// вернуть строку (обычно JSON.stringify). Результат приходит в completion.
 - (void)loadPageURLString:(NSString *)urlString

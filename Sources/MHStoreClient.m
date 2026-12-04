@@ -5,8 +5,8 @@
 #import <UIKit/UIKit.h>
 
 static NSString *const MHStoreClientErrorDomain = @"MHStoreClient";
-static const NSTimeInterval MHStoreClientRequestTimeout = 28.0;
-static const NSTimeInterval MHStoreClientPageTimeout = 32.0;
+static const NSTimeInterval MHStoreClientRequestTimeout = 14.0;
+static const NSTimeInterval MHStoreClientPageTimeout = 20.0;
 
 static NSError *MHError(NSString *message, NSInteger code) {
     return [NSError errorWithDomain:MHStoreClientErrorDomain
@@ -390,42 +390,60 @@ static id MHParseJSONText(NSString *text) {
         return;
     }
 
-    [self prepareWithCompletion:^(BOOL ok) {
-        if (!ok) {
-            completion(nil, MHError(@"Не удалось открыть сайт магазина", 7));
+    // Открываем страницу напрямую, без предварительной загрузки главной:
+    // навигация использует настоящий браузерный стек и не боится CORS.
+    [self attachToWindowIfNeeded];
+
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MHPageRequest *request = [[MHPageRequest alloc] init];
+        request.urlString = urlString;
+        request.extractor = script;
+        request.completion = completion;
+        self.pageRequest = request;
+        self.pageReady = NO;
+
+        NSURL *url = [NSURL URLWithString:urlString];
+        if (!url) {
+            self.pageRequest = nil;
+            completion(nil, MHError(@"Некорректный адрес страницы", 8));
             [self finishOperation];
             return;
         }
+        NSURLRequest *urlRequest = [NSURLRequest requestWithURL:url
+                                                    cachePolicy:NSURLRequestUseProtocolCachePolicy
+                                                timeoutInterval:MHStoreClientPageTimeout];
+        [self.webView loadRequest:urlRequest];
 
-        dispatch_async(dispatch_get_main_queue(), ^{
-            MHPageRequest *request = [[MHPageRequest alloc] init];
-            request.urlString = urlString;
-            request.extractor = script;
-            request.completion = completion;
-            self.pageRequest = request;
-            self.pageReady = NO;
-
-            NSURL *url = [NSURL URLWithString:urlString];
-            if (!url) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(MHStoreClientPageTimeout * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            if (self.pageRequest == request) {
                 self.pageRequest = nil;
-                completion(nil, MHError(@"Некорректный адрес страницы", 8));
+                request.completion(nil, MHError(@"Страница магазина не загрузилась вовремя", 9));
                 [self finishOperation];
-                return;
             }
-            NSURLRequest *urlRequest = [NSURLRequest requestWithURL:url
-                                                        cachePolicy:NSURLRequestUseProtocolCachePolicy
-                                                    timeoutInterval:MHStoreClientPageTimeout];
-            [self.webView loadRequest:urlRequest];
-
-            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(MHStoreClientPageTimeout * NSEC_PER_SEC)),
-                           dispatch_get_main_queue(), ^{
-                if (self.pageRequest == request) {
-                    self.pageRequest = nil;
-                    request.completion(nil, MHError(@"Страница магазина не загрузилась вовремя", 9));
-                    [self finishOperation];
-                }
-            });
         });
+    });
+}
+
+- (void)loadTextFromURLString:(NSString *)urlString completion:(MHStringCompletion)completion {
+    NSString *script = @"(function(){try{var t=document.body?document.body.innerText:'';"
+                        "if(!t){t=document.documentElement?document.documentElement.textContent:'';}"
+                        "return t||'';}catch(e){return '';}})()";
+    [self loadPageURLString:urlString extractorScript:script completion:completion];
+}
+
+- (void)loadJSONFromURLString:(NSString *)urlString completion:(MHJSONCompletion)completion {
+    [self loadTextFromURLString:urlString completion:^(NSString *text, NSError *error) {
+        if (error) {
+            completion(nil, error);
+            return;
+        }
+        id object = MHParseJSONText(text);
+        if (!object) {
+            completion(nil, MHError(@"Ответ магазина не является JSON", 12));
+            return;
+        }
+        completion(object, nil);
     }];
 }
 
@@ -505,14 +523,18 @@ static id MHParseJSONText(NSString *text) {
         self.pageRequest = nil;
         self.pageReady = YES;
         NSString *script = request.extractor.length > 0 ? request.extractor : @"document.documentElement.outerHTML";
-        [self.webView evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
-            if (error) {
-                request.completion(nil, error);
-            } else {
-                request.completion([self stringFromJavaScriptResult:result], nil);
-            }
-            [self finishOperation];
-        }];
+        // Даём одностраничным приложениям время отрисовать карточки.
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            [self.webView evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
+                if (error) {
+                    request.completion(nil, error);
+                } else {
+                    request.completion([self stringFromJavaScriptResult:result], nil);
+                }
+                [self finishOperation];
+            }];
+        });
         return;
     }
 

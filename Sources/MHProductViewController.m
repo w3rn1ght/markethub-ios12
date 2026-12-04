@@ -133,6 +133,10 @@
 @property (nonatomic, strong) UIView *descriptionContainer;
 @property (nonatomic, strong) UILabel *descriptionLabel;
 
+@property (nonatomic, strong) UIView *reviewsContainer;
+@property (nonatomic, strong) UIStackView *reviewsStack;
+@property (nonatomic, strong) UIButton *allReviewsButton;
+
 @property (nonatomic, strong) UIButton *favoriteButton;
 @property (nonatomic, strong) UIActivityIndicatorView *detailsSpinner;
 
@@ -167,6 +171,7 @@
     [self setupActions];
     [self setupCharacteristics];
     [self setupDescription];
+    [self setupReviews];
     [self setupFooter];
     [self applyProduct:self.product];
 
@@ -421,6 +426,74 @@
     [self.contentStack addArrangedSubview:container];
 }
 
+- (void)setupReviews {
+    UILabel *header = [[UILabel alloc] initWithFrame:CGRectZero];
+    header.text = @"Отзывы";
+    header.font = MHFont(18.0, UIFontWeightBold);
+    header.textColor = MHColorText();
+
+    UIStackView *stack = [[UIStackView alloc] initWithFrame:CGRectZero];
+    stack.axis = UILayoutConstraintAxisVertical;
+    stack.spacing = 12.0;
+    self.reviewsStack = stack;
+
+    UIButton *all = [UIButton buttonWithType:UIButtonTypeCustom];
+    [all setTitle:@"Все отзывы на сайте" forState:UIControlStateNormal];
+    [all setTitleColor:MHColorAccent() forState:UIControlStateNormal];
+    all.titleLabel.font = MHFont(13.5, UIFontWeightSemibold);
+    all.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+    [all addTarget:self action:@selector(openStorePage) forControlEvents:UIControlEventTouchUpInside];
+    self.allReviewsButton = all;
+
+    UIView *container = [self paddedContainerWithSubviews:@[ header, stack, all ] spacing:10.0];
+    container.hidden = YES;
+    self.reviewsContainer = container;
+    [self.contentStack addArrangedSubview:container];
+}
+
+- (void)rebuildReviews:(NSArray<NSDictionary<NSString *, NSString *> *> *)reviews {
+    for (UIView *view in [self.reviewsStack.arrangedSubviews copy]) {
+        [self.reviewsStack removeArrangedSubview:view];
+        [view removeFromSuperview];
+    }
+    if (reviews.count == 0) {
+        self.reviewsContainer.hidden = YES;
+        return;
+    }
+
+    NSInteger limit = MIN((NSInteger)reviews.count, 6);
+    for (NSInteger index = 0; index < limit; index++) {
+        NSDictionary<NSString *, NSString *> *review = reviews[index];
+
+        NSMutableArray<NSString *> *meta = [NSMutableArray array];
+        if (review[@"author"].length > 0) [meta addObject:review[@"author"]];
+        if (review[@"rating"].length > 0) [meta addObject:[NSString stringWithFormat:@"★ %@", review[@"rating"]]];
+        if (review[@"date"].length > 0) [meta addObject:review[@"date"]];
+
+        UILabel *metaLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+        metaLabel.text = [meta componentsJoinedByString:@" · "];
+        metaLabel.font = MHFont(12.0, UIFontWeightSemibold);
+        metaLabel.textColor = MHColorOrange();
+
+        UILabel *textLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+        textLabel.text = review[@"text"];
+        textLabel.font = MHFont(13.0, UIFontWeightRegular);
+        textLabel.textColor = MHColorText();
+        textLabel.numberOfLines = 0;
+
+        UIStackView *card = [[UIStackView alloc] initWithArrangedSubviews:@[ metaLabel, textLabel ]];
+        card.axis = UILayoutConstraintAxisVertical;
+        card.spacing = 4.0;
+        card.layoutMargins = UIEdgeInsetsMake(9.0, 11.0, 9.0, 11.0);
+        card.layoutMarginsRelativeArrangement = YES;
+        card.backgroundColor = MHColorChip();
+        card.layer.cornerRadius = 10.0;
+
+        [self.reviewsStack addArrangedSubview:card];
+    }
+    self.reviewsContainer.hidden = NO;
+}
+
 - (void)setupFooter {
     UILabel *footer = [[UILabel alloc] initWithFrame:CGRectZero];
     footer.text = @"Цена и наличие указаны магазином и могут измениться. Покупка и оплата происходят на сайте магазина.";
@@ -498,6 +571,7 @@
     [self.galleryCollectionView reloadData];
 
     [self rebuildCharacteristics:product.characteristics];
+    [self rebuildReviews:product.reviews];
     if (product.detailsText.length > 0) {
         NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
         style.lineSpacing = 3.0;

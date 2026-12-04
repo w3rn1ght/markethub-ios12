@@ -57,6 +57,14 @@ jobs:
           echo "$THEOS/toolchain/linux/iphone/bin" >> "$GITHUB_PATH"
           ls -la "$THEOS/sdks"
 
+      - name: Check JavaScript extractors
+        run: |
+          set -euo pipefail
+          node --check Resources/products.js
+          node --check Resources/details.js
+          node --check Resources/orders.js
+          node --check Resources/profile.js
+
       - name: Build package
         run: |
           set -euo pipefail

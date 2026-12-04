@@ -4,10 +4,32 @@
 #import "MHTabBarController.h"
 #import "MHTheme.h"
 
+/// Пишет причину падения в файл, чтобы её можно было посмотреть в «Настройки →
+/// Последняя ошибка». Без этого на jailbroken-устройстве краш уходит в системный лог.
+static void MHUncaughtExceptionHandler(NSException *exception) {
+    NSArray<NSString *> *paths = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
+                                                                     NSUserDomainMask, YES);
+    NSString *base = paths.firstObject ?: NSTemporaryDirectory();
+    NSString *directory = [base stringByAppendingPathComponent:@"MarketHub"];
+    [[NSFileManager defaultManager] createDirectoryAtPath:directory
+                              withIntermediateDirectories:YES
+                                               attributes:nil
+                                                    error:NULL];
+    NSString *text = [NSString stringWithFormat:@"%@\n%@\n\n%@",
+                      exception.name ?: @"Exception",
+                      exception.reason ?: @"",
+                      [exception.callStackSymbols componentsJoinedByString:@"\n"] ?: @""];
+    [text writeToFile:[directory stringByAppendingPathComponent:@"last-crash.log"]
+           atomically:YES
+             encoding:NSUTF8StringEncoding
+                error:NULL];
+}
+
 @implementation MHAppDelegate
 
 - (BOOL)application:(UIApplication *)application
     didFinishLaunchingWithOptions:(NSDictionary *)launchOptions {
+    NSSetUncaughtExceptionHandler(&MHUncaughtExceptionHandler);
     // Прогреваем хранилище карт: при первом запуске создаётся каталог и пустой список.
     [MHCardsStore sharedStore];
     [self configureAppearance];

@@ -4,7 +4,6 @@
 #import "MHCategoryViewController.h"
 #import "MHFavoritesViewController.h"
 #import "MHHomeViewController.h"
-#import "MHMoreViewController.h"
 #import "MHOrdersViewController.h"
 #import "MHTheme.h"
 
@@ -33,9 +32,9 @@
                                                         title:@"Заказы"
                                                         image:MHBoxIcon(26.0)
                                                           tag:3];
-    UIViewController *more = [self navigationWithController:[[MHMoreViewController alloc] init]
-                                                      title:@"Ещё"
-                                                      image:MHSlidersIcon(26.0)
+    UIViewController *more = [self navigationWithController:[[MHAccountViewController alloc] init]
+                                                      title:@"Аккаунт"
+                                                      image:MHUserIcon(26.0)
                                                         tag:4];
 
     self.viewControllers = @[ home, catalog, favorites, orders, more ];

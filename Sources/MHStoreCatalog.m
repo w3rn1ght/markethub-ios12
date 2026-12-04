@@ -12,6 +12,7 @@
 @property (nonatomic, copy, readwrite) NSString *favoritesURLString;
 @property (nonatomic, copy, readwrite) NSString *ordersURLString;
 @property (nonatomic, copy, readwrite) NSString *profileURLString;
+@property (nonatomic, copy, readwrite) NSString *loginURLString;
 @property (nonatomic, copy, readwrite) NSString *cartURLString;
 @property (nonatomic, copy, readwrite) NSString *searchURLTemplate;
 @property (nonatomic, copy, readwrite) NSArray<NSString *> *cookieDomains;
@@ -72,6 +73,7 @@ static MHStore *MHMakeStore(NSString *identifier,
                             NSString *favorites,
                             NSString *orders,
                             NSString *profile,
+                            NSString *login,
                             NSString *cart,
                             NSString *searchTemplate,
                             NSArray<NSString *> *domains) {
@@ -87,6 +89,7 @@ static MHStore *MHMakeStore(NSString *identifier,
     store.favoritesURLString = favorites;
     store.ordersURLString = orders;
     store.profileURLString = profile;
+    store.loginURLString = login;
     store.cartURLString = cart;
     store.searchURLTemplate = searchTemplate;
     store.cookieDomains = domains;
@@ -110,6 +113,7 @@ static MHStore *MHMakeStore(NSString *identifier,
                                     @"https://www.ozon.ru/my/favorites",
                                     @"https://www.ozon.ru/my/orderlist",
                                     @"https://www.ozon.ru/my/",
+                                    @"https://www.ozon.ru/my/",
                                     @"https://www.ozon.ru/cart",
                                     @"https://www.ozon.ru/search/?text={query}",
                                     @[ @"ozon.ru" ]);
@@ -125,6 +129,7 @@ static MHStore *MHMakeStore(NSString *identifier,
                                            @"https://www.wildberries.ru/lk/favorites",
                                            @"https://www.wildberries.ru/lk/myorders",
                                            @"https://www.wildberries.ru/lk",
+                                           @"https://www.wildberries.ru/security/login",
                                            @"https://www.wildberries.ru/lk/basket",
                                            @"https://www.wildberries.ru/catalog/0/search.aspx?search={query}",
                                            @[ @"wildberries.ru", @"wb.ru", @"wbbasket.ru" ]);
@@ -139,6 +144,7 @@ static MHStore *MHMakeStore(NSString *identifier,
                                             @"https://m.market.yandex.ru/catalog",
                                             @"https://m.market.yandex.ru/my/favorites",
                                             @"https://m.market.yandex.ru/my/orders",
+                                            @"https://m.market.yandex.ru/my",
                                             @"https://m.market.yandex.ru/my",
                                             @"https://m.market.yandex.ru/cart",
                                             @"https://m.market.yandex.ru/search?text={query}",

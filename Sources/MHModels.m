@@ -161,6 +161,48 @@ NSString *MHFormatRublesFromString(NSString *value) {
         product.characteristics = normalized;
     }
 
+    id reviews = MHValueForKeys(dictionary, @[ @"reviews", @"reviewList" ]);
+    if ([reviews isKindOfClass:[NSArray class]]) {
+        NSMutableArray<NSDictionary<NSString *, NSString *> *> *normalized = [NSMutableArray array];
+        for (id item in (NSArray *)reviews) {
+            if (![item isKindOfClass:[NSDictionary class]]) {
+                continue;
+            }
+            NSDictionary *raw = (NSDictionary *)item;
+            NSString *text = MHStringForKeys(raw, @[ @"text", @"reviewBody", @"body", @"comment" ]);
+            if (text.length == 0) {
+                continue;
+            }
+            NSMutableDictionary<NSString *, NSString *> *review = [NSMutableDictionary dictionary];
+            review[@"text"] = text;
+
+            id authorValue = MHValueForKeys(raw, @[ @"author", @"userName", @"name" ]);
+            NSString *author = MHStringValue(authorValue);
+            if (author.length == 0 && [authorValue isKindOfClass:[NSDictionary class]]) {
+                author = MHStringForKeys(authorValue, @[ @"name", @"displayName", @"userName" ]);
+            }
+            if (author.length > 0) review[@"author"] = author;
+
+            id ratingValue = MHValueForKeys(raw, @[ @"rating", @"ratingValue", @"score", @"reviewRating" ]);
+            NSString *rating = MHStringValue(ratingValue);
+            if (rating.length == 0 && [ratingValue isKindOfClass:[NSDictionary class]]) {
+                rating = MHStringForKeys(ratingValue, @[ @"ratingValue", @"value", @"score" ]);
+            }
+            if (rating.length > 0) review[@"rating"] = rating;
+
+            NSString *date = MHStringForKeys(raw, @[ @"date", @"datePublished", @"createdAt" ]);
+            if (date.length > 0) review[@"date"] = date;
+
+            [normalized addObject:review];
+            if (normalized.count >= 10) {
+                break;
+            }
+        }
+        if (normalized.count > 0) {
+            product.reviews = normalized;
+        }
+    }
+
     return product;
 }
 
@@ -181,6 +223,7 @@ NSString *MHFormatRublesFromString(NSString *value) {
     if (self.detailsText) dictionary[@"detailsText"] = self.detailsText;
     if (self.imageURLStrings) dictionary[@"imageURLStrings"] = self.imageURLStrings;
     if (self.characteristics) dictionary[@"characteristics"] = self.characteristics;
+    if (self.reviews) dictionary[@"reviews"] = self.reviews;
     return dictionary;
 }
 

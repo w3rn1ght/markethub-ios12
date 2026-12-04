@@ -22,6 +22,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, copy, nullable) NSString *detailsText;
 @property (nonatomic, copy, nullable) NSArray<NSString *> *imageURLStrings;
 @property (nonatomic, copy, nullable) NSDictionary<NSString *, NSString *> *characteristics;
+/// Отзывы: массив словарей с ключами author / rating / text / date.
+@property (nonatomic, copy, nullable) NSArray<NSDictionary<NSString *, NSString *> *> *reviews;
 
 + (instancetype)productWithDictionary:(NSDictionary<NSString *, id> *)dictionary
                       storeIdentifier:(NSString *)storeIdentifier;

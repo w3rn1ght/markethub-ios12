@@ -1,5 +1,6 @@
 #import "MHStoreViewController.h"
 
+#import "MHDiagnostics.h"
 #import "MHLoginViewController.h"
 #import "MHProductViewController.h"
 #import "MHStoreSession.h"
@@ -45,11 +46,13 @@
         return;
     }
     [self.storeSwitcher selectStore:[MHStoreSession sharedSession].activeStore animated:YES];
+    MHLog(@"%@ storeDidChange begin", NSStringFromClass([self class]));
     @try {
         [self storeDidChange];
     } @catch (NSException *exception) {
-        NSLog(@"[MarketHub] storeDidChange failed for %@: %@", NSStringFromClass([self class]), exception.reason);
+        MHLog(@"%@ storeDidChange failed: %@", NSStringFromClass([self class]), exception.reason);
     }
+    MHLog(@"%@ storeDidChange end", NSStringFromClass([self class]));
 }
 
 - (void)storeDidChange {

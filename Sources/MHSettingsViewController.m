@@ -2,6 +2,7 @@
 
 #import "MHCardsStore.h"
 #import "MHCardsViewController.h"
+#import "MHDiagnostics.h"
 #import "MHTextViewController.h"
 #import "MHTheme.h"
 #import "MHWebViewController.h"
@@ -47,7 +48,7 @@ typedef NS_ENUM(NSInteger, MHSettingsSection) {
             return 1;
         case MHSettingsSectionAbout:
         default:
-            return [self lastCrashLog] ? 3 : 2;
+            return [self lastCrashLog] ? 4 : 3;
     }
 }
 
@@ -121,12 +122,14 @@ typedef NS_ENUM(NSInteger, MHSettingsSection) {
         cell.textLabel.text = @"Справка";
     } else if (indexPath.row == 1) {
         cell.textLabel.text = @"О приложении";
+    } else if (indexPath.row == 2) {
+        cell.textLabel.text = @"Журнал действий";
     } else {
         cell.textLabel.text = @"Последняя ошибка";
         cell.textLabel.textColor = MHColorDanger();
     }
     cell.textLabel.font = MHFont(16.0, UIFontWeightRegular);
-    if (indexPath.row < 2) {
+    if (indexPath.row < 3) {
         cell.textLabel.textColor = MHColorText();
     }
     return cell;
@@ -152,6 +155,8 @@ typedef NS_ENUM(NSInteger, MHSettingsSection) {
                 [self pushTextControllerWithTitle:@"Справка" text:[self helpText]];
             } else if (indexPath.row == 1) {
                 [self pushTextControllerWithTitle:@"О приложении" text:[self aboutText]];
+            } else if (indexPath.row == 2) {
+                [self pushTextControllerWithTitle:@"Журнал действий" text:[MHDiagnostics logText]];
             } else {
                 [self pushTextControllerWithTitle:@"Последняя ошибка" text:[self lastCrashLog] ?: @"Ошибок не найдено."];
             }

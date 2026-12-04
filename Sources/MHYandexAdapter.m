@@ -7,21 +7,7 @@
 @implementation MHYandexAdapter
 
 - (void)loadHomeProductsWithCompletion:(MHProductsCompletion)completion {
-    [self.client loadPageURLString:self.store.homeURLString
-                   extractorScript:MHJSProductListExtractor()
-                        completion:^(NSString *result, NSError *error) {
-        NSArray<MHProduct *> *products = result ? MHProductsFromDOMJSON(result, self.store) : @[];
-        if (products.count > 0) {
-            completion(products, nil);
-            return;
-        }
-        NSString *challenge = MHChallengeMessageForPage(result);
-        if (challenge) {
-            completion(@[], MHAdapterError(challenge));
-            return;
-        }
-        [self searchProductsWithQuery:@"хиты продаж" completion:completion];
-    }];
+    [self searchProductsWithQuery:@"хиты продаж" completion:completion];
 }
 
 - (void)searchProductsWithQuery:(NSString *)query completion:(MHProductsCompletion)completion {
@@ -35,9 +21,9 @@
         completion(@[], MHAdapterError(@"Не удалось построить поисковый запрос"));
         return;
     }
-    [self.client loadPageURLString:url.absoluteString
-                   extractorScript:MHJSProductListExtractor()
-                        completion:^(NSString *result, NSError *error) {
+    [self.client loadProductsPageURLString:url.absoluteString
+                           extractorScript:MHJSProductListExtractor()
+                                completion:^(NSString *result, NSError *error) {
         if (error) {
             completion(nil, error);
             return;

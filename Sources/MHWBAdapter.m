@@ -45,13 +45,7 @@ static void MHWBMergeProduct(MHProduct *target, MHProduct *source) {
 @implementation MHWBAdapter
 
 - (void)loadHomeProductsWithCompletion:(MHProductsCompletion)completion {
-    [self searchProductsWithQuery:@"хиты продаж" completion:^(NSArray<MHProduct *> *products, NSError *error) {
-        if (products.count > 0) {
-            completion(products, nil);
-            return;
-        }
-        [self loadPageProductsFromURLString:@"https://www.wildberries.ru/" completion:completion];
-    }];
+    [self searchProductsWithQuery:@"хиты продаж" completion:completion];
 }
 
 - (void)searchProductsWithQuery:(NSString *)query completion:(MHProductsCompletion)completion {
@@ -93,9 +87,9 @@ static void MHWBMergeProduct(MHProduct *target, MHProduct *source) {
 }
 
 - (void)loadPageProductsFromURLString:(NSString *)urlString completion:(MHProductsCompletion)completion {
-    [self.client loadPageURLString:urlString
-                   extractorScript:MHJSProductListExtractor()
-                        completion:^(NSString *result, NSError *error) {
+    [self.client loadProductsPageURLString:urlString
+                           extractorScript:MHJSProductListExtractor()
+                                completion:^(NSString *result, NSError *error) {
         if (error) {
             completion(@[], error);
             return;

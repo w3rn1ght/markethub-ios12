@@ -1,5 +1,7 @@
 #import "MHStoreSession.h"
 
+#import "MHDiagnostics.h"
+
 NSString * const MHActiveStoreDidChangeNotification = @"MHActiveStoreDidChangeNotification";
 
 static NSString * const MHActiveStoreKey = @"MHActiveStoreIdentifier";
@@ -44,8 +46,9 @@ static NSString * const MHRecentProductsKey = @"MHRecentProducts";
     if (!adapter) {
         @try {
             adapter = [MHStoreAdapter adapterForStore:store];
+            MHLog(@"adapter created for %@", store.identifier);
         } @catch (NSException *exception) {
-            NSLog(@"[MarketHub] adapter for %@ failed: %@", store.identifier, exception.reason);
+            MHLog(@"adapter for %@ failed: %@", store.identifier, exception.reason);
             adapter = nil;
         }
         if (adapter) {
@@ -60,6 +63,7 @@ static NSString * const MHRecentProductsKey = @"MHRecentProducts";
         return;
     }
     self.activeStore = store;
+    MHLog(@"switch store -> %@", store.identifier);
     [[NSUserDefaults standardUserDefaults] setObject:store.identifier forKey:MHActiveStoreKey];
     [[NSUserDefaults standardUserDefaults] synchronize];
 

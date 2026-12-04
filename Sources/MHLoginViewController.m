@@ -17,6 +17,10 @@
 @property (nonatomic, strong) UITextField *passwordField;
 @property (nonatomic, strong) UIButton *codeButton;
 @property (nonatomic, strong) UIActivityIndicatorView *spinner;
+@property (nonatomic, strong) NSTimer *cooldownTimer;
+@property (nonatomic, assign) NSInteger cooldownRemaining;
+@property (nonatomic, assign) BOOL codeRequested;
+@property (nonatomic, copy, nullable) NSString *lastPhone;
 
 @end
 
@@ -118,7 +122,6 @@
     loginByCode.backgroundColor = self.store.tintColor;
     [loginByCode setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
     [stack addArrangedSubview:loginByCode];
-    self.codeButton.tag = 0;
 
     UIButton *loginByPassword = [self actionButton:@"Войти по паролю" action:@selector(loginByPasswordTapped)];
     [stack addArrangedSubview:loginByPassword];
@@ -196,6 +199,15 @@
     self.titleLabel.text = [NSString stringWithFormat:@"Вход в %@", self.store.name];
     self.codeButton.backgroundColor = [self.store.tintColor colorWithAlphaComponent:0.12];
     [self.codeButton setTitleColor:self.store.tintColor forState:UIControlStateNormal];
+    self.codeButton.enabled = YES;
+    self.codeRequested = NO;
+    self.lastPhone = nil;
+    [self.cooldownTimer invalidate];
+    self.cooldownTimer = nil;
+    self.cooldownRemaining = 0;
+    [self.codeButton setTitle:@"Получить код" forState:UIControlStateNormal];
+    self.codeField.text = @"";
+    self.passwordField.text = @"";
     self.statusLabel.text = @"Загружаем страницу входа…";
 }
 
@@ -235,22 +247,28 @@
             break;
         case MHLoginStageCode:
             [self.spinner stopAnimating];
-            self.statusLabel.text = message ?: @"Введите код из СМС.";
+            self.statusLabel.text = message ?: @"Код отправлен. Введите его из СМС.";
+            if (!self.cooldownTimer) {
+                [self startCooldown:60];
+            }
             [self.codeField becomeFirstResponder];
             break;
         case MHLoginStagePassword:
             [self.spinner stopAnimating];
             self.statusLabel.text = message ?: @"Введите пароль.";
+            [self stopCooldown];
             [self.passwordField becomeFirstResponder];
             break;
         case MHLoginStageDone:
             [self.spinner stopAnimating];
             self.statusLabel.text = @"Готово! Вы вошли.";
+            [self stopCooldown];
             [self showDone];
             break;
         case MHLoginStageFailed:
             [self.spinner stopAnimating];
             self.statusLabel.text = message ?: @"Не удалось войти.";
+            [self stopCooldown];
             break;
     }
 }
@@ -271,7 +289,62 @@
 
 - (void)getCodeTapped {
     [self.view endEditing:YES];
-    [self.automator submitPhone:self.phoneField.text ?: @""];
+    if (!self.codeButton.enabled) {
+        return;
+    }
+    NSString *phone = self.phoneField.text ?: @"";
+    if (phone.length < 6) {
+        self.statusLabel.text = @"Введите номер телефона.";
+        return;
+    }
+    BOOL resend = self.codeRequested && self.lastPhone && [self.lastPhone isEqualToString:phone];
+    self.lastPhone = phone;
+    [self startCooldown:60];
+    self.statusLabel.text = resend ? @"Отправляем код ещё раз…" : @"Отправляем код…";
+    if (resend) {
+        [self.automator resendCode];
+    } else {
+        [self.automator submitPhone:phone];
+    }
+}
+
+- (void)startCooldown:(NSInteger)seconds {
+    self.codeRequested = YES;
+    self.cooldownRemaining = seconds;
+    [self.cooldownTimer invalidate];
+    self.codeButton.enabled = NO;
+    [self updateCooldownTitle];
+    self.cooldownTimer = [NSTimer scheduledTimerWithTimeInterval:1.0
+                                                          target:self
+                                                        selector:@selector(cooldownTick)
+                                                        userInfo:nil
+                                                         repeats:YES];
+}
+
+- (void)cooldownTick {
+    self.cooldownRemaining -= 1;
+    if (self.cooldownRemaining <= 0) {
+        [self.cooldownTimer invalidate];
+        self.cooldownTimer = nil;
+        self.codeButton.enabled = YES;
+        [self.codeButton setTitle:@"Отправить код снова" forState:UIControlStateNormal];
+        return;
+    }
+    [self updateCooldownTitle];
+}
+
+- (void)updateCooldownTitle {
+    NSString *title = [NSString stringWithFormat:@"Отправить код через %ld с", (long)self.cooldownRemaining];
+    [self.codeButton setTitle:title forState:UIControlStateDisabled];
+}
+
+- (void)stopCooldown {
+    [self.cooldownTimer invalidate];
+    self.cooldownTimer = nil;
+    self.cooldownRemaining = 0;
+    self.codeButton.enabled = YES;
+    [self.codeButton setTitle:(self.codeRequested ? @"Отправить код снова" : @"Получить код")
+                     forState:UIControlStateNormal];
 }
 
 - (void)loginByCodeTapped {

@@ -39,21 +39,7 @@ static void MHMergeProduct(MHProduct *target, MHProduct *source) {
 @implementation MHOzonAdapter
 
 - (void)loadHomeProductsWithCompletion:(MHProductsCompletion)completion {
-    [self.client loadJSONFromURLString:MHOzonAPIURL(@"/") completion:^(id result, NSError *error) {
-        NSArray<MHProduct *> *products = result ? MHProductsFromOzonJSON(result, self.store) : @[];
-        if (products.count > 0) {
-            completion(products, nil);
-            return;
-        }
-        [self loadPageProductsFromURLString:@"https://www.ozon.ru/"
-                                  completion:^(NSArray<MHProduct *> *pageProducts, NSError *pageError) {
-            if (pageProducts.count > 0) {
-                completion(pageProducts, nil);
-                return;
-            }
-            [self searchProductsWithQuery:@"хиты продаж" completion:completion];
-        }];
-    }];
+    [self searchProductsWithQuery:@"хиты продаж" completion:completion];
 }
 
 - (void)searchProductsWithQuery:(NSString *)query completion:(MHProductsCompletion)completion {
@@ -84,9 +70,9 @@ static void MHMergeProduct(MHProduct *target, MHProduct *source) {
 }
 
 - (void)loadPageProductsFromURLString:(NSString *)urlString completion:(MHProductsCompletion)completion {
-    [self.client loadPageURLString:urlString
-                   extractorScript:MHJSProductListExtractor()
-                        completion:^(NSString *result, NSError *error) {
+    [self.client loadProductsPageURLString:urlString
+                           extractorScript:MHJSProductListExtractor()
+                                completion:^(NSString *result, NSError *error) {
         if (error) {
             completion(@[], error);
             return;

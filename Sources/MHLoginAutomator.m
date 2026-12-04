@@ -1,5 +1,6 @@
 #import "MHLoginAutomator.h"
 
+#import "MHDiagnostics.h"
 #import "MHTheme.h"
 
 // Общие JS-помощники: ищут только видимые элементы, чтобы не тыкать в скрытые
@@ -112,6 +113,19 @@ static NSString *MHLoginJSONLiteral(NSString *string) {
     }];
 }
 
+- (void)resendCode {
+    [self emit:MHLoginStageLoading message:@"Отправляем код ещё раз…"];
+    NSString *script = [NSString stringWithFormat:
+        @"(function(){%@"
+         "if(__mhClick(/отправить.*код|код.*(повторно|снова)|повторить|resend|получить новый/i))return 'clicked';"
+         "if(__mhClick(/получить код|отправить|войти/i))return 'clicked';"
+         "return 'none';})()",
+        MHLoginJSHelpers()];
+    [self runScript:script completion:^(NSString *result, NSError *error) {
+        [self pollForDeadline:26.0 awaiting:MHLoginStageCode];
+    }];
+}
+
 - (void)submitCode:(NSString *)code {
     NSString *trimmed = [code stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if (trimmed.length == 0) {
@@ -189,6 +203,8 @@ static NSString *MHLoginJSONLiteral(NSString *string) {
          "code:!!__mhFirst(\"input[autocomplete='one-time-code'],input[name*='code'],input[inputmode='numeric'],input[placeholder*='код'],input[placeholder*='Код']\"),"
          "password:!!__mhFirst(\"input[type='password']\"),"
          "captcha:/не робот|smartcaptcha|captcha|подозрительная активность|нет соединения/i.test(body),"
+         "logout:/(выйти|мои заказы|личный кабинет|корзина|профиль)/i.test(body),"
+         "sent:/код\\s*(отправлен|выслан)|отправили|смс|код подтверждения|введите код/i.test(body),"
          "loggedIn:/(выйти|мои заказы|личный кабинет|корзина|профиль)/i.test(body)&&!/введите номер телефона|код из смс/i.test(body),"
          "error:err?__mhText(err).slice(0,160):''"
          "});})()",
@@ -224,9 +240,9 @@ static NSString *MHLoginJSONLiteral(NSString *string) {
                 [strongSelf emit:MHLoginStageDone message:nil];
                 return;
             }
-            if (awaited == MHLoginStageCode && [state[@"code"] boolValue]) {
+            if (awaited == MHLoginStageCode && ([state[@"code"] boolValue] || [state[@"sent"] boolValue])) {
                 strongSelf.polling = NO;
-                [strongSelf emit:MHLoginStageCode message:@"Введите код из СМС."];
+                [strongSelf emit:MHLoginStageCode message:@"Код отправлен. Введите его из СМС."];
                 return;
             }
             if (awaited == MHLoginStageCode && [state[@"password"] boolValue]) {
@@ -272,6 +288,7 @@ static NSString *MHLoginJSONLiteral(NSString *string) {
 }
 
 - (void)emit:(MHLoginStage)stage message:(NSString *)message {
+    MHLog(@"login[%@] stage %ld %@", self.store.identifier, (long)stage, message ?: @"");
     if (self.onStage) {
         self.onStage(stage, message);
     }

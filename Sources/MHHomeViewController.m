@@ -2,6 +2,7 @@
 
 #import "MHAccountViewController.h"
 #import "MHCategoryCell.h"
+#import "MHDiagnostics.h"
 #import "MHCategoryViewController.h"
 #import "MHListingViewController.h"
 #import "MHProductStripView.h"
@@ -362,6 +363,7 @@
 
     __weak typeof(self) weakSelf = self;
     NSString *storeIdentifier = self.store.identifier;
+    MHLog(@"home load begin %@", storeIdentifier);
     [[self adapter] loadHomeProductsWithCompletion:^(NSArray<MHProduct *> *products, NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             __strong typeof(weakSelf) strongSelf = weakSelf;
@@ -371,6 +373,7 @@
             if (![[MHStoreSession sharedSession].activeStore.identifier isEqualToString:storeIdentifier]) {
                 return;
             }
+            MHLog(@"home load done %@ count=%lu err=%@", storeIdentifier, (unsigned long)products.count, error.localizedDescription ?: @"-");
             strongSelf.loading = NO;
             strongSelf.loaded = YES;
             [strongSelf.loadingView stop];

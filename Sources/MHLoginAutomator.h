@@ -27,6 +27,7 @@ typedef NS_ENUM(NSInteger, MHLoginStage) {
 
 - (void)start;
 - (void)submitPhone:(NSString *)phone;
+- (void)resendCode;
 - (void)submitCode:(NSString *)code;
 - (void)submitPassword:(NSString *)password;
 - (void)reload;

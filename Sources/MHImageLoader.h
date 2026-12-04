@@ -13,6 +13,7 @@ typedef void (^MHImageCompletion)(UIImage * _Nullable image, BOOL fromCache);
 - (void)loadImageFromURLString:(NSString *)urlString completion:(MHImageCompletion)completion;
 - (void)loadImageFromURLStrings:(NSArray<NSString *> *)urlStrings completion:(MHImageCompletion)completion;
 - (nullable UIImage *)cachedImageForURLString:(NSString *)urlString;
+- (void)clearMemoryCache;
 
 @end
 

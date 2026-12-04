@@ -44,6 +44,12 @@ typedef void (^MHStringCompletion)(NSString * _Nullable result, NSError * _Nulla
           extractorScript:(NSString *)script
                completion:(MHStringCompletion)completion;
 
+/// Как loadPageURLString:, но перед разбором прокручивает страницу, чтобы
+/// подгрузились карточки бесконечной ленты. Для каталога и поиска.
+- (void)loadProductsPageURLString:(NSString *)urlString
+                  extractorScript:(NSString *)script
+                       completion:(MHStringCompletion)completion;
+
 /// Переходит на страницу и отдаёт outerHTML.
 - (void)loadPageURLString:(NSString *)urlString completion:(MHStringCompletion)completion;
 

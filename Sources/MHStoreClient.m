@@ -1,5 +1,6 @@
 #import "MHStoreClient.h"
 
+#import "MHDiagnostics.h"
 #import "MHTheme.h"
 
 #import <UIKit/UIKit.h>
@@ -114,6 +115,7 @@ static id MHParseJSONText(NSString *text) {
 @property (nonatomic, copy) NSString *urlString;
 @property (nonatomic, copy, nullable) NSString *extractor;
 @property (nonatomic, copy) MHStringCompletion completion;
+@property (nonatomic, assign) BOOL expandProducts;
 @end
 
 @implementation MHPageRequest
@@ -259,6 +261,7 @@ static WKContentRuleList *MHSharedImageBlockList = nil;
         // считает, что открыт в обычном браузере, и не сворачивает рендеринг.
         self.webView.frame = window.bounds;
         [window insertSubview:self.webView atIndex:0];
+        MHLog(@"%@ webview attached", self.store.identifier);
     }
 }
 
@@ -410,12 +413,21 @@ static WKContentRuleList *MHSharedImageBlockList = nil;
           extractorScript:(NSString *)script
                completion:(MHStringCompletion)completion {
     [self enqueueOperation:^{
-        [self performLoadPageURLString:urlString extractorScript:script completion:completion];
+        [self performLoadPageURLString:urlString extractorScript:script expandProducts:NO completion:completion];
+    }];
+}
+
+- (void)loadProductsPageURLString:(NSString *)urlString
+                  extractorScript:(NSString *)script
+                       completion:(MHStringCompletion)completion {
+    [self enqueueOperation:^{
+        [self performLoadPageURLString:urlString extractorScript:script expandProducts:YES completion:completion];
     }];
 }
 
 - (void)performLoadPageURLString:(NSString *)urlString
                  extractorScript:(NSString *)script
+                  expandProducts:(BOOL)expandProducts
                       completion:(MHStringCompletion)completion {
     if (urlString.length == 0) {
         completion(nil, MHError(@"Пустой адрес страницы", 6));
@@ -425,6 +437,7 @@ static WKContentRuleList *MHSharedImageBlockList = nil;
 
     // Открываем страницу напрямую, без предварительной загрузки главной:
     // навигация использует настоящий браузерный стек и не боится CORS.
+    MHLog(@"%@ load page %@", self.store.identifier, urlString);
     [self attachToWindowIfNeeded];
 
     dispatch_async(dispatch_get_main_queue(), ^{
@@ -432,6 +445,7 @@ static WKContentRuleList *MHSharedImageBlockList = nil;
         request.urlString = urlString;
         request.extractor = script;
         request.completion = completion;
+        request.expandProducts = expandProducts;
         self.pageRequest = request;
         self.pageReady = NO;
 
@@ -451,11 +465,49 @@ static WKContentRuleList *MHSharedImageBlockList = nil;
                        dispatch_get_main_queue(), ^{
             if (self.pageRequest == request) {
                 self.pageRequest = nil;
+                MHLog(@"%@ page timeout %@", self.store.identifier, urlString);
                 request.completion(nil, MHError(@"Страница магазина не загрузилась вовремя", 9));
                 [self finishOperation];
             }
         });
     });
+}
+
+- (void)evaluateExtractorForRequest:(MHPageRequest *)request {
+    if (self.pageRequest == request) {
+        self.pageRequest = nil;
+    }
+    NSString *script = request.extractor.length > 0 ? request.extractor : @"document.documentElement.outerHTML";
+    [self.webView evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
+        if (error) {
+            request.completion(nil, error);
+        } else {
+            request.completion([self stringFromJavaScriptResult:result], nil);
+        }
+        [self finishOperation];
+    }];
+}
+
+/// Прокручивает страницу, чтобы подгрузились ленивые карточки бесконечной
+/// ленты, затем один раз запускает экстрактор.
+- (void)expandPageThenExtract:(MHPageRequest *)request steps:(NSInteger)steps {
+    if (steps <= 0) {
+        [self evaluateExtractorForRequest:request];
+        return;
+    }
+    NSString *scroll = @"(function(){var h=Math.max(document.body.scrollHeight,document.documentElement.scrollHeight);"
+                        "window.scrollTo(0,h);return h;})()";
+    __weak typeof(self) weakSelf = self;
+    [self.webView evaluateJavaScript:scroll completionHandler:^(id result, NSError *error) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.4 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            __strong typeof(weakSelf) strongSelf = weakSelf;
+            if (!strongSelf) {
+                return;
+            }
+            [strongSelf expandPageThenExtract:request steps:steps - 1];
+        });
+    }];
 }
 
 - (void)loadTextFromURLString:(NSString *)urlString completion:(MHStringCompletion)completion {
@@ -555,18 +607,20 @@ static WKContentRuleList *MHSharedImageBlockList = nil;
         MHPageRequest *request = self.pageRequest;
         self.pageRequest = nil;
         self.pageReady = YES;
-        NSString *script = request.extractor.length > 0 ? request.extractor : @"document.documentElement.outerHTML";
+        MHLog(@"%@ page finished %@", self.store.identifier, request.urlString);
+        __weak typeof(self) weakSelf = self;
         // Даём одностраничным приложениям время отрисовать карточки.
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.6 * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
-            [self.webView evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
-                if (error) {
-                    request.completion(nil, error);
-                } else {
-                    request.completion([self stringFromJavaScriptResult:result], nil);
-                }
-                [self finishOperation];
-            }];
+            __strong typeof(weakSelf) strongSelf = weakSelf;
+            if (!strongSelf) {
+                return;
+            }
+            if (request.expandProducts) {
+                [strongSelf expandPageThenExtract:request steps:2];
+            } else {
+                [strongSelf evaluateExtractorForRequest:request];
+            }
         });
         return;
     }
@@ -588,6 +642,7 @@ static WKContentRuleList *MHSharedImageBlockList = nil;
     if (error.code == NSURLErrorCancelled) {
         return;
     }
+    MHLog(@"%@ nav fail: %@", self.store.identifier, error.localizedDescription);
     if (self.initialLoading) {
         [self finishInitialLoadWithOK:NO error:error];
         return;

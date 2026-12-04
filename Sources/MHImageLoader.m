@@ -37,8 +37,8 @@ static NSString *MHImageCacheKey(NSString *string) {
     self = [super init];
     if (self) {
         _memoryCache = [[NSCache alloc] init];
-        _memoryCache.countLimit = 220;
-        _memoryCache.totalCostLimit = 64 * 1024 * 1024;
+        _memoryCache.countLimit = 160;
+        _memoryCache.totalCostLimit = 24 * 1024 * 1024;
         _ioQueue = dispatch_queue_create("com.w3rn1ght.markethub.images", DISPATCH_QUEUE_SERIAL);
 
         NSURLSessionConfiguration *configuration = [NSURLSessionConfiguration defaultSessionConfiguration];
@@ -73,6 +73,10 @@ static NSString *MHImageCacheKey(NSString *string) {
         return nil;
     }
     return [self.memoryCache objectForKey:urlString];
+}
+
+- (void)clearMemoryCache {
+    [self.memoryCache removeAllObjects];
 }
 
 - (void)loadImageFromURLStrings:(NSArray<NSString *> *)urlStrings completion:(MHImageCompletion)completion {

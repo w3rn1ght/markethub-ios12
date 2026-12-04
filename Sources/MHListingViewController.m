@@ -4,6 +4,9 @@
 #import "MHStateViews.h"
 #import "MHStoreSession.h"
 #import "MHTheme.h"
+#import <Foundation/Foundation.h>
+
+#import "MHDiagnostics.h"
 
 #import <float.h>
 
@@ -261,6 +264,7 @@ static double MHListingRatingValue(NSString *text) {
             if (![[MHStoreSession sharedSession].activeStore.identifier isEqualToString:storeIdentifier]) {
                 return;
             }
+            MHLog(@"listing done %@ count=%lu", storeIdentifier, (unsigned long)products.count);
             strongSelf.loading = NO;
             strongSelf.loaded = YES;
             [strongSelf.loadingView stop];
@@ -290,6 +294,7 @@ static double MHListingRatingValue(NSString *text) {
     };
 
     id<MHStoreAdapter> adapter = self.adapter;
+    MHLog(@"listing begin %@ query=%@", storeIdentifier, self.query ?: @"-");
     if (self.query.length > 0) {
         [adapter searchProductsWithQuery:self.query completion:completion];
     } else {

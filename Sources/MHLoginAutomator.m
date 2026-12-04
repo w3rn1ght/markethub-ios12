@@ -113,6 +113,10 @@ static NSString *MHLoginJSONLiteral(NSString *string) {
             [self emit:MHLoginStageFailed message:@"На странице входа не нашлось поля телефона. Откройте сайт вручную."];
             return;
         }
+        if ([result isEqualToString:@"filled"]) {
+            [self emit:MHLoginStageFailed message:@"На сайте не нашлась кнопка «Получить код». Откройте страницу входа вручную."];
+            return;
+        }
         [self pollForDeadline:26.0 awaiting:MHLoginStageCode];
     }];
 }
@@ -126,6 +130,10 @@ static NSString *MHLoginJSONLiteral(NSString *string) {
          "return 'none';})()",
         MHLoginJSHelpers()];
     [self runScript:script completion:^(NSString *result, NSError *error) {
+        if ([result isEqualToString:@"none"]) {
+            [self emit:MHLoginStageFailed message:@"Не нашли кнопку повторной отправки. Откройте страницу входа вручную."];
+            return;
+        }
         [self pollForDeadline:26.0 awaiting:MHLoginStageCode];
     }];
 }

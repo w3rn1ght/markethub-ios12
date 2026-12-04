@@ -112,11 +112,9 @@ static void MHExceptionHandler(NSException *exception) {
     NSString *path = MHDiagnosticsPath();
     strncpy(MHLogPathC, path.fileSystemRepresentation, sizeof(MHLogPathC) - 1);
     MHLogPathC[sizeof(MHLogPathC) - 1] = '\0';
-    for (int signalNumber = 1; signalNumber < NSIG; signalNumber++) {
-        if (signalNumber == SIGKILL || signalNumber == SIGSTOP || signalNumber == SIGCONT) {
-            continue;
-        }
-        signal(signalNumber, MHSignalHandler);
+    int signals[] = { SIGABRT, SIGBUS, SIGFPE, SIGILL, SIGSEGV, SIGTRAP, SIGSYS };
+    for (size_t index = 0; index < sizeof(signals) / sizeof(signals[0]); index++) {
+        signal(signals[index], MHSignalHandler);
     }
     NSSetUncaughtExceptionHandler(&MHExceptionHandler);
     MHLog(@"=== запуск %@ ===", [[NSBundle mainBundle] objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"?");

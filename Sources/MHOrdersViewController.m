@@ -6,6 +6,8 @@
 #import "MHStoreSession.h"
 #import "MHTheme.h"
 
+#import "MHDiagnostics.h"
+
 @interface MHOrderCell : UITableViewCell
 
 @property (nonatomic, strong) UIView *cardView;
@@ -280,6 +282,7 @@
 
     __weak typeof(self) weakSelf = self;
     NSString *storeIdentifier = self.store.identifier;
+    MHLog(@"orders begin %@", storeIdentifier);
     [[self adapter] loadOrdersWithCompletion:^(NSArray<MHOrder *> *orders, NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             __strong typeof(weakSelf) strongSelf = weakSelf;
@@ -289,6 +292,7 @@
             if (![[MHStoreSession sharedSession].activeStore.identifier isEqualToString:storeIdentifier]) {
                 return;
             }
+            MHLog(@"orders done %@ count=%lu", storeIdentifier, (unsigned long)orders.count);
             strongSelf.loading = NO;
             strongSelf.loaded = YES;
             [strongSelf.loadingView stop];

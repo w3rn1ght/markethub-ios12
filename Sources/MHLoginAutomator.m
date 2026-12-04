@@ -27,7 +27,11 @@ static NSString *MHLoginJSHelpers(void) {
             "function __mhClick(re){var list=[].slice.call(document.querySelectorAll('button,[role=button],input[type=submit],a[role=button]'));"
             "for(var i=0;i<list.length;i++){var b=list[i];if(!__mhVis(b))continue;"
             "var t=__mhText(b)||b.getAttribute('aria-label')||b.value||'';"
-            "if(re.test(t)){try{b.click();return true;}catch(e){}}}return false;}"
+            "if(re.test(t)){try{var r=b.getBoundingClientRect();var o={bubbles:true,cancelable:true,view:window,clientX:r.left+r.width/2,clientY:r.top+r.height/2};"
+            "b.focus&&b.focus();"
+            "['mousedown','mouseup','click'].forEach(function(n){b.dispatchEvent(new MouseEvent(n,o));});"
+            "if(typeof b.click==='function'){b.click();}"
+            "return true;}catch(e){}}}return false;}"
             "function __mhSubmit(input){if(input&&input.form){try{if(input.form.requestSubmit){input.form.requestSubmit();return true;}input.form.submit();return true;}catch(e){}}"
             "if(input){input.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',code:'Enter',keyCode:13,which:13,bubbles:true}));}"
             "return false;}";

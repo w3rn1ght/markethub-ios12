@@ -7,6 +7,8 @@
 #import "MHStoreSession.h"
 #import "MHTheme.h"
 
+#import "MHDiagnostics.h"
+
 typedef NS_ENUM(NSInteger, MHFavoritesMode) {
     MHFavoritesModeLocal = 0,
     MHFavoritesModeSite = 1,
@@ -176,6 +178,7 @@ typedef NS_ENUM(NSInteger, MHFavoritesMode) {
 
     __weak typeof(self) weakSelf = self;
     NSString *storeIdentifier = self.store.identifier;
+    MHLog(@"favorites begin %@", storeIdentifier);
     [[self adapter] loadFavoritesWithCompletion:^(NSArray<MHProduct *> *products, NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             __strong typeof(weakSelf) strongSelf = weakSelf;
@@ -185,6 +188,7 @@ typedef NS_ENUM(NSInteger, MHFavoritesMode) {
             if (![[MHStoreSession sharedSession].activeStore.identifier isEqualToString:storeIdentifier]) {
                 return;
             }
+            MHLog(@"favorites done %@ count=%lu", storeIdentifier, (unsigned long)products.count);
             strongSelf.loading = NO;
             strongSelf.siteLoaded = YES;
             [strongSelf.loadingView stop];

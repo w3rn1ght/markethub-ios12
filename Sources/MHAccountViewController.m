@@ -1,6 +1,7 @@
 #import "MHAccountViewController.h"
 
 #import "MHCardsViewController.h"
+#import "MHDiagnostics.h"
 #import "MHImageLoader.h"
 #import "MHListingViewController.h"
 #import "MHMoreViewController.h"
@@ -342,6 +343,7 @@
 
     __weak typeof(self) weakSelf = self;
     NSString *storeIdentifier = self.store.identifier;
+    MHLog(@"profile begin %@", storeIdentifier);
     [[self adapter] loadProfileWithCompletion:^(MHProfile *profile, NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             __strong typeof(weakSelf) strongSelf = weakSelf;
@@ -351,6 +353,7 @@
             if (![[MHStoreSession sharedSession].activeStore.identifier isEqualToString:storeIdentifier]) {
                 return;
             }
+            MHLog(@"profile done %@ loggedIn=%d err=%@", storeIdentifier, profile.loggedIn, error.localizedDescription ?: @"-");
             strongSelf.loading = NO;
             [strongSelf.spinner stopAnimating];
             strongSelf.navigationItem.rightBarButtonItem = nil;

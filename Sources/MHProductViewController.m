@@ -8,6 +8,8 @@
 #import "MHStoreSession.h"
 #import "MHTheme.h"
 
+#import "MHDiagnostics.h"
+
 #import <math.h>
 
 @interface MHGalleryCell : UICollectionViewCell
@@ -522,12 +524,14 @@
 
 - (void)loadDetails {
     __weak typeof(self) weakSelf = self;
+    MHLog(@"product details begin %@ id=%@", self.product.storeIdentifier, self.product.identifier);
     [[self adapter] loadProductDetails:self.product completion:^(MHProduct *detailed, NSError *error) {
         dispatch_async(dispatch_get_main_queue(), ^{
             __strong typeof(weakSelf) strongSelf = weakSelf;
             if (!strongSelf) {
                 return;
             }
+            MHLog(@"product details done id=%@ err=%@", strongSelf.product.identifier, error.localizedDescription ?: @"-");
             [strongSelf.detailsSpinner stopAnimating];
             strongSelf.navigationItem.rightBarButtonItem = nil;
             if (detailed) {

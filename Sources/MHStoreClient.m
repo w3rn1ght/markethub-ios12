@@ -617,7 +617,7 @@ static WKContentRuleList *MHSharedImageBlockList = nil;
                 return;
             }
             if (request.expandProducts) {
-                [strongSelf expandPageThenExtract:request steps:2];
+                [strongSelf expandPageThenExtract:request steps:4];
             } else {
                 [strongSelf evaluateExtractorForRequest:request];
             }
